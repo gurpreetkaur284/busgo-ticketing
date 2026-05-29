@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BusGo Admin Panel</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@600;700;800&display=swap');
+:root{
+  --bg:#0d0a1a;--sidebar:#130f29;--card:#1a1429;--border:#2e1d4a;
+  --primary:#8b5cf6;--accent:#f59e0b;--success:#10b981;--danger:#ef4444;--purple:#a78bfa;
+  --text:#e2e8f0;--muted:#64748b;--light:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:48px 40px;width:380px;text-align:center}
+.login-logo{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--primary);margin-bottom:4px}
+.login-sub{color:var(--muted);font-size:.8rem;margin-bottom:32px}
+.login-box input{width:100%;padding:12px 16px;background:#0a0e1a;border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:.9rem;margin-bottom:12px}
+.login-box input:focus{outline:none;border-color:var(--primary)}
+.login-btn{width:100%;padding:13px;background:var(--primary);border:none;border-radius:10px;color:#fff;font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s;margin-top:4px}
+.login-btn:hover{background:#7c3aed}
+.login-error{color:var(--danger);font-size:.82rem;margin-top:10px;display:none}
+
+/* SIDEBAR */
+#sidebar{width:220px;background:var(--sidebar);border-right:1px solid var(--border);padding:24px 0;flex-shrink:0;display:flex;flex-direction:column}
+.brand{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:var(--primary);padding:0 20px 24px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.brand span{color:var(--accent)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;cursor:pointer;color:var(--muted);font-size:.82rem;font-weight:600;transition:.15s;border-left:3px solid transparent}
+.nav-item:hover{color:var(--text);background:#1d1535}
+.nav-item.active{color:var(--primary);background:#1d1535;border-left-color:var(--primary)}
+.nav-icon{font-size:1rem;width:20px;text-align:center}
+.sidebar-bottom{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border)}
+.admin-badge{font-size:.75rem;color:var(--muted);margin-bottom:10px}
+.logout-btn{width:100%;padding:8px;background:#1e2d4a;border:1px solid var(--border);border-radius:8px;color:var(--light);font-family:inherit;font-size:.8rem;cursor:pointer;transition:.2s}
+.logout-btn:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+
+/* MAIN */
+#main{flex:1;overflow-y:auto;padding:28px}
+.page{display:none}.page.active{display:block}
+.page-title{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;margin-bottom:24px;color:var(--text)}
+.page-title span{color:var(--primary)}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center}
+.stat-icon{font-size:1.6rem;margin-bottom:8px}
+.stat-val{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--primary)}
+.stat-label{font-size:.72rem;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+
+/* TABLE */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:24px}
+.table-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
+.table-head h3{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700}
+table{width:100%;border-collapse:collapse}
+th{padding:11px 16px;text-align:left;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);background:#0f1629}
+td{padding:12px 16px;font-size:.82rem;border-bottom:1px solid #0f1629;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#1d1535}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600}
+.badge-green{background:#064e3b;color:#6ee7b7}
+.badge-yellow{background:#451a03;color:#fcd34d}
+.badge-red{background:#450a0a;color:#fca5a5}
+.badge-blue{background:#2e1065;color:#c4b5fd}
+.badge-purple{background:#2e1065;color:#c4b5fd}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:none;border-radius:8px;font-family:inherit;font-size:.78rem;font-weight:600;cursor:pointer;transition:.2s}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:#7c3aed}
+.btn-danger{background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d}.btn-danger:hover{background:var(--danger);color:#fff}
+.btn-success{background:#064e3b;color:#6ee7b7;border:1px solid #065f46}.btn-success:hover{background:var(--success);color:#fff}
+.btn-sm{padding:5px 10px;font-size:.72rem}
+
+/* FORM */
+.form-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:24px}
+.form-card h3{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin-bottom:18px;color:var(--accent)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid.g3{grid-template-columns:1fr 1fr 1fr}
+.form-group label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.form-group input,.form-group select{width:100%;padding:9px 12px;background:#0a0e1a;border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:.82rem}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--primary)}
+.form-actions{margin-top:18px;display:flex;gap:10px}
+
+/* SEARCH */
+.search-bar{padding:8px 14px;background:#0a0e1a;border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:.82rem;width:240px}
+.search-bar:focus{outline:none;border-color:var(--primary)}
+
+.alert{padding:10px 14px;border-radius:8px;font-size:.82rem;margin-bottom:14px;display:none}
+.alert-success{background:#064e3b;color:#6ee7b7;border:1px solid #065f46}
+.alert-error{background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d}
+.empty-row td{text-align:center;color:var(--muted);padding:32px}
+.pw-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">🚌 BusGo</div>
+    <div class="login-sub">Admin Control Panel</div>
+    <input type="text" id="loginUser" placeholder="Username" value="admin">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button class="login-btn" onclick="doLogin()">Login →</button>
+    <div class="login-error" id="loginErr">❌ Invalid credentials</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar" style="display:none">
+  <div class="brand">Bus<span>Go</span> <span style="font-size:.7rem;color:var(--muted)">ADMIN</span></div>
+  <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="nav-icon">📊</span> Dashboard</div>
+  <div class="nav-item" onclick="showPage('tickets')" id="nav-tickets"><span class="nav-icon">🎫</span> Tickets</div>
+  <div class="nav-item" onclick="showPage('buses')" id="nav-buses"><span class="nav-icon">🚌</span> Buses / Routes</div>
+  <div class="nav-item" onclick="showPage('users')" id="nav-users"><span class="nav-icon">👥</span> Users</div>
+  <div class="nav-item" onclick="showPage('connected')" id="nav-connected"><span class="nav-icon">🔗</span> Connected Routes</div>
+  <div class="nav-item" onclick="showPage('connected')" id="nav-connected"><span class="nav-icon">🔄</span> Connected Routes</div>
+  <div class="nav-item" onclick="showPage('settings')" id="nav-settings"><span class="nav-icon">⚙️</span> Settings</div>
+  <div class="sidebar-bottom">
+    <div class="admin-badge">Logged in as <b>admin</b></div>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main" style="display:none">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-title">📊 <span>Dashboard</span></div>
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr)">
+      <div class="stat-card"><div class="stat-icon">🎫</div><div class="stat-val" id="st-tickets">-</div><div class="stat-label">Total Tickets</div></div>
+      <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val" id="st-confirmed">-</div><div class="stat-label">Confirmed</div></div>
+      <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-val" id="st-cancelled">-</div><div class="stat-label">Cancelled</div></div>
+      <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-val" id="st-users">-</div><div class="stat-label">Total Users</div></div>
+    </div>
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-top:-8px">
+      <div class="stat-card" style="border-color:#10b981"><div class="stat-icon">💰</div><div class="stat-val" style="color:#10b981" id="st-revenue">-</div><div class="stat-label">Total Revenue</div></div>
+      <div class="stat-card" style="border-color:#ef4444"><div class="stat-icon">↩️</div><div class="stat-val" style="color:#ef4444" id="st-refunded">-</div><div class="stat-label">Refunded Amount</div></div>
+      <div class="stat-card" style="border-color:#8b5cf6"><div class="stat-icon">📊</div><div class="stat-val" style="color:#8b5cf6" id="st-net">-</div><div class="stat-label">Net Revenue</div></div>
+    </div>
+    <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);margin-top:-8px">
+      <div class="stat-card"><div class="stat-icon">🚌</div><div class="stat-val" id="st-routes">-</div><div class="stat-label">Routes</div></div>
+      <div class="stat-card"><div class="stat-icon">🗺️</div><div class="stat-val" id="st-cities">-</div><div class="stat-label">Cities Covered</div></div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-head"><h3>Recent Bookings</h3></div>
+      <table><thead><tr><th>PNR</th><th>Passenger</th><th>Route</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody id="dashTickets"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TICKETS -->
+  <div class="page" id="page-tickets">
+    <div class="page-title">🎫 <span>All Tickets</span></div>
+    <div class="table-wrap">
+      <div class="table-head">
+        <h3>Booked Tickets</h3>
+        <input class="search-bar" placeholder="🔍 Search passenger / PNR..." oninput="filterTickets(this.value)">
+      </div>
+      <table><thead><tr><th>PNR</th><th>Passenger</th><th>Email</th><th>Phone</th><th>Route</th><th>Journey Date</th><th>Seat</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="ticketsBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- BUSES -->
+  <div class="page" id="page-buses">
+    <div class="page-title">🚌 <span>Buses & Routes</span></div>
+    <div class="form-card">
+      <h3>➕ Add New Route</h3>
+      <div id="routeAlert" class="alert"></div>
+      <div class="form-grid g3">
+        <div class="form-group"><label>From City</label><input id="rFrom" placeholder="Delhi"></div>
+        <div class="form-group"><label>To City</label><input id="rTo" placeholder="Mumbai"></div>
+        <div class="form-group"><label>Bus Type</label>
+          <select id="rType"><option>Standard</option><option>Semi-Sleeper</option><option>Sleeper</option><option>Sleeper AC</option><option>Volvo AC</option></select>
+        </div>
+        <div class="form-group"><label>Departure</label><input id="rDep" type="time" value="06:00"></div>
+        <div class="form-group"><label>Arrival</label><input id="rArr" type="time" value="14:00"></div>
+        <div class="form-group"><label>Price (₹)</label><input id="rPrice" type="number" placeholder="499"></div>
+        <div class="form-group"><label>Total Seats</label><input id="rSeats" type="number" placeholder="40"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="addRoute()">➕ Add Route</button>
+        <button class="btn btn-success" onclick="loadRoutes()" style="margin-left:4px">🔄 Refresh</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-head"><h3>All Routes</h3></div>
+      <table><thead><tr><th>#</th><th>From</th><th>To</th><th>Departure</th><th>Arrival</th><th>Type</th><th>Price</th><th>Seats</th><th>Action</th></tr></thead>
+      <tbody id="routesBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div class="page" id="page-users">
+    <div class="page-title">👥 <span>Users & Login Details</span></div>
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+      <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-val" id="u-total">-</div><div class="stat-label">Total Users</div></div>
+      <div class="stat-card"><div class="stat-icon">🟢</div><div class="stat-val" id="u-active">-</div><div class="stat-label">Active (Tickets Booked)</div></div>
+      <div class="stat-card"><div class="stat-icon">🆕</div><div class="stat-val" id="u-new">-</div><div class="stat-label">New (No Tickets)</div></div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-head">
+        <h3>All Users — Full Details</h3>
+        <input class="search-bar" placeholder="🔍 Search name / email..." oninput="filterUsers(this.value)">
+      </div>
+      <div style="overflow-x:auto">
+      <table><thead><tr>
+        <th>#ID</th>
+        <th>Name</th>
+        <th>Email (Login ID)</th>
+        <th>Phone</th>
+        <th>Password (Hashed)</th>
+        <th>Role</th>
+        <th>Joined</th>
+        <th>Tickets</th>
+        <th>Action</th>
+      </tr></thead>
+      <tbody id="usersBody"></tbody></table>
+      </div>
+    </div>
+    <!-- User Detail Modal -->
+    <div id="userModal" style="display:none;position:fixed;inset:0;background:#0008;z-index:999;align-items:center;justify-content:center">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;width:560px;max-width:95vw;max-height:90vh;overflow-y:auto">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <h3 style="font-family:Syne,sans-serif;color:var(--accent)">👤 User Details</h3>
+          <button onclick="closeModal()" style="background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer">✕</button>
+        </div>
+        <div id="modalContent"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- CONNECTED ROUTES -->
+  <div class="page" id="page-connected">
+    <div class="page-title">🔗 <span>Connected Routes</span></div>
+
+    <!-- Stats -->
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+      <div class="stat-card"><div class="stat-icon">🔗</div><div class="stat-val" id="cr-total">-</div><div class="stat-label">Total Connections</div></div>
+      <div class="stat-card"><div class="stat-icon">🏙️</div><div class="stat-val" id="cr-cities">-</div><div class="stat-label">Cities Connected</div></div>
+      <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-val" id="cr-avgprice">-</div><div class="stat-label">Avg Connection Price</div></div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="table-wrap" style="margin-bottom:0">
+      <div class="table-head" style="flex-wrap:wrap;gap:10px">
+        <h3>All Connecting Routes</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input class="search-bar" id="crSearch" placeholder="🔍 Search city..." oninput="filterConnected(this.value)">
+          <select id="crFilter" onchange="filterConnected(document.getElementById('crSearch').value)"
+            style="padding:8px 12px;background:#0a0e1a;border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:.82rem">
+            <option value="">All Stops</option>
+            <option value="1-stop">1 Stop Only</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Network Map Visual -->
+    <div class="table-wrap" style="margin-top:0;border-top:none;border-radius:0 0 14px 14px">
+      <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>From</th>
+            <th>Via (Change Here)</th>
+            <th>To</th>
+            <th>Leg 1</th>
+            <th>Leg 2</th>
+            <th>Total Price</th>
+            <th>Route</th>
+          </tr>
+        </thead>
+        <tbody id="connectedBody"></tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Route Network Visual -->
+    <div class="table-wrap" style="margin-top:16px">
+      <div class="table-head"><h3>📡 Route Network by City</h3></div>
+      <div id="networkGrid" style="padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px"></div>
+    </div>
+  </div>
+
+  <!-- CONNECTED ROUTES -->
+  <div class="page" id="page-connected">
+    <div class="page-title">🔄 <span>Connected Routes</span></div>
+
+    <!-- Stats -->
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+      <div class="stat-card"><div class="stat-icon">🔄</div><div class="stat-val" id="cr-total">-</div><div class="stat-label">Total Connections</div></div>
+      <div class="stat-card"><div class="stat-icon">🏙️</div><div class="stat-val" id="cr-cities">-</div><div class="stat-label">Cities Connected</div></div>
+      <div class="stat-card"><div class="stat-icon">🚏</div><div class="stat-val" id="cr-via">-</div><div class="stat-label">Interchange Points</div></div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="table-wrap" style="margin-bottom:16px">
+      <div class="table-head" style="flex-wrap:wrap;gap:10px">
+        <h3>All Connecting Routes</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input class="search-bar" id="crSearch" placeholder="🔍 City search karo..." oninput="filterConnected(this.value)">
+          <select id="crViaFilter" onchange="filterConnectedVia(this.value)" style="padding:8px 12px;background:#0a0e1a;border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:.82rem">
+            <option value="">All Interchange Cities</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Route Map Visual -->
+    <div class="table-wrap" style="margin-bottom:20px">
+      <div class="table-head"><h3>Route Network Map</h3></div>
+      <div id="routeNetworkMap" style="padding:20px;min-height:120px;display:flex;flex-wrap:wrap;gap:12px;align-items:center"></div>
+    </div>
+
+    <!-- Connected Routes Table -->
+    <div class="table-wrap">
+      <div class="table-head"><h3 id="crTableTitle">Connected Routes List</h3></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>From</th>
+              <th>Via (Interchange)</th>
+              <th>To</th>
+              <th>Leg 1</th>
+              <th>Leg 2</th>
+              <th>Total Price</th>
+              <th>Stops</th>
+            </tr>
+          </thead>
+          <tbody id="connectedBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="page-title">⚙️ <span>Settings</span></div>
+    <div class="form-card" style="max-width:500px">
+      <h3>🔑 Change Admin Password</h3>
+      <div id="pwAlert" class="alert"></div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px">
+        <div class="form-group"><label>Current Password</label><input type="password" id="pwOld" placeholder="Current password"></div>
+        <div class="form-group"><label>New Password</label><input type="password" id="pwNew" placeholder="New password"></div>
+        <div class="form-group"><label>Confirm New Password</label><input type="password" id="pwConf" placeholder="Confirm new password"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="changePassword()">💾 Update Password</button></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var allTickets = [], allUsers = [], allRoutes = [];
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+function doLogin() {
+  var u = document.getElementById("loginUser").value.trim();
+  var p = document.getElementById("loginPass").value;
+  fetch("/api/admin/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u,password:p})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if (d.success) {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("sidebar").style.display = "flex";
+      document.getElementById("main").style.display = "block";
+      loadDashboard();
+    } else {
+      document.getElementById("loginErr").style.display = "block";
+    }
+  });
+}
+
+document.getElementById("loginPass").addEventListener("keydown", function(e){ if(e.key==="Enter") doLogin(); });
+
+function doLogout() {
+  fetch("/api/admin/logout",{method:"POST"}).then(function(){
+    document.getElementById("loginScreen").style.display = "flex";
+    document.getElementById("sidebar").style.display = "none";
+    document.getElementById("main").style.display = "none";
+    document.getElementById("loginPass").value = "";
+    document.getElementById("loginErr").style.display = "none";
+  });
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function showPage(p) {
+  document.querySelectorAll(".page").forEach(function(el){ el.classList.remove("active"); });
+  document.querySelectorAll(".nav-item").forEach(function(el){ el.classList.remove("active"); });
+  document.getElementById("page-"+p).classList.add("active");
+  document.getElementById("nav-"+p).classList.add("active");
+  if (p==="dashboard") loadDashboard();
+  if (p==="tickets")   loadTickets();
+  if (p==="buses")     loadRoutes();
+  if (p==="users")     loadUsers();
+  if (p==="connected") loadConnectedRoutes();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function loadDashboard() {
+  fetch("/api/admin/stats").then(function(r){return r.json();}).then(function(s){
+    document.getElementById("st-tickets").textContent   = s.total_tickets;
+    document.getElementById("st-confirmed").textContent = s.confirmed;
+    document.getElementById("st-cancelled").textContent = s.cancelled||0;
+    document.getElementById("st-revenue").textContent   = "₹"+s.total_revenue.toLocaleString();
+    document.getElementById("st-refunded").textContent  = "₹"+(s.refunded||0).toLocaleString();
+    document.getElementById("st-net").textContent       = "₹"+(s.net_revenue||s.total_revenue).toLocaleString();
+    document.getElementById("st-routes").textContent    = s.total_routes;
+    document.getElementById("st-users").textContent     = s.total_users;
+    var citiesEl = document.getElementById("st-cities");
+    if(citiesEl) citiesEl.textContent = Math.round(s.total_routes * 0.6) || "—";
+  });
+  fetch("/api/admin/tickets").then(function(r){return r.json();}).then(function(tickets){
+    var recent = tickets.slice(0,8);
+    var html = "";
+    if (!recent.length) { html='<tr class="empty-row"><td colspan="6">Koi ticket nahi</td></tr>'; }
+    else {
+      recent.forEach(function(t, i){
+        html += '<tr>' +
+          '<td><span style="font-family:monospace;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;user-select:none" class="dash-pnr-link" data-didx="'+i+'">'+t.id+'</span></td>' +
+          '<td>' + t.passenger + '</td>' +
+          '<td>' + t.from_city + ' → ' + t.to_city + '</td>' +
+          '<td>' + t.journey_date + '</td>' +
+          '<td style="color:var(--success)">₹' + t.amount + '</td>' +
+          '<td>' + statusBadge(t.status) + '</td></tr>';
+      });
+      window._dashTickets = recent;
+    }
+    document.getElementById("dashTickets").innerHTML = html;
+    document.querySelectorAll(".dash-pnr-link").forEach(function(el){
+      var i = parseInt(el.getAttribute("data-didx"));
+      el.addEventListener("click", function(){ openTicketModal(window._dashTickets[i]); });
+    });
+  });
+}
+
+// ── TICKETS ───────────────────────────────────────────────────────────────────
+function loadTickets() {
+  fetch("/api/admin/tickets").then(function(r){return r.json();}).then(function(tickets){
+    allTickets = tickets;
+    renderTickets(tickets);
+  });
+}
+
+function renderTickets(tickets) {
+  var html = "";
+  if (!tickets.length) { html='<tr class="empty-row"><td colspan="10">Koi ticket nahi mili</td></tr>'; }
+  else {
+    tickets.forEach(function(t, i){
+      var safeId = "trow_" + i;
+      html += '<tr id="'+safeId+'">' +
+        '<td><span style="font-family:monospace;font-size:.75rem;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;user-select:none" data-idx="'+i+'" class="pnr-link">'+t.id+'</span></td>' +
+        '<td><b>' + t.passenger + '</b></td>' +
+        '<td style="color:var(--muted)">' + t.email + '</td>' +
+        '<td>' + t.phone + '</td>' +
+        '<td>' + t.from_city + ' → ' + t.to_city + '</td>' +
+        '<td>' + t.journey_date + '</td>' +
+        '<td style="color:var(--purple)">' + t.seat_no + '</td>' +
+        '<td style="color:var(--success)">₹' + t.amount + '</td>' +
+        '<td>' + statusBadge(t.status) + '</td>' +
+        '<td>' + (t.status!=='cancelled' ? '<button class="btn btn-danger btn-sm cancel-btn" data-id="'+t.id+'">Cancel</button>' : '—') + '</td>' +
+        '</tr>';
+    });
+  }
+  document.getElementById("ticketsBody").innerHTML = html;
+
+  // Attach click events safely
+  document.querySelectorAll(".pnr-link").forEach(function(el){
+    var idx = parseInt(el.getAttribute("data-idx"));
+    el.addEventListener("click", function(){ openTicketModal(allTickets[idx]); });
+  });
+  document.querySelectorAll(".cancel-btn").forEach(function(btn){
+    var tid = btn.getAttribute("data-id");
+    btn.addEventListener("click", function(){ cancelTicket(tid); });
+  });
+}
+
+function filterTickets(q) {
+  q = q.toLowerCase();
+  var filtered = allTickets.filter(function(t){
+    return t.passenger.toLowerCase().includes(q) || t.id.toLowerCase().includes(q) || t.email.toLowerCase().includes(q);
+  });
+  renderTickets(filtered);
+}
+
+function cancelTicket(tid) {
+  if (!confirm("Ticket " + tid + " cancel karna chahte ho?")) return;
+  fetch("/api/admin/tickets/"+tid+"/cancel",{method:"POST"})
+  .then(function(r){return r.json();})
+  .then(function(){ loadTickets(); loadDashboard(); });
+}
+
+// ── ROUTES ────────────────────────────────────────────────────────────────────
+function loadRoutes() {
+  fetch("/api/admin/routes").then(function(r){return r.json();}).then(function(routes){
+    allRoutes = routes;
+    var html = "";
+    if (!routes.length) { html='<tr class="empty-row"><td colspan="9">Koi route nahi</td></tr>'; }
+    else {
+      routes.forEach(function(r){
+        html += '<tr>' +
+          '<td style="color:var(--muted)">' + r.id + '</td>' +
+          '<td><b>' + r.from_city + '</b></td>' +
+          '<td><b>' + r.to_city + '</b></td>' +
+          '<td>' + r.departure + '</td>' +
+          '<td>' + r.arrival + '</td>' +
+          '<td><span class="badge badge-blue">' + r.bus_type + '</span></td>' +
+          '<td style="color:var(--success)">₹' + r.price + '</td>' +
+          '<td>' + r.seats + '</td>' +
+          '<td><button class="btn btn-danger btn-sm" onclick="deleteRoute('+r.id+')">🗑 Delete</button></td>' +
+          '</tr>';
+      });
+    }
+    document.getElementById("routesBody").innerHTML = html;
+  });
+}
+
+function addRoute() {
+  var d = {
+    from_city: document.getElementById("rFrom").value.trim(),
+    to_city:   document.getElementById("rTo").value.trim(),
+    departure: document.getElementById("rDep").value,
+    arrival:   document.getElementById("rArr").value,
+    price:     document.getElementById("rPrice").value,
+    seats:     document.getElementById("rSeats").value,
+    bus_type:  document.getElementById("rType").value
+  };
+  if (!d.from_city||!d.to_city||!d.price||!d.seats) { showAlert("routeAlert","Sabhi fields bharo!","error"); return; }
+  fetch("/api/admin/routes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
+  .then(function(r){return r.json();})
+  .then(function(res){
+    if (res.success) {
+      showAlert("routeAlert","✅ Route successfully add ho gaya!","success");
+      ["rFrom","rTo","rPrice","rSeats"].forEach(function(id){ document.getElementById(id).value=""; });
+      loadRoutes();
+    } else { showAlert("routeAlert",res.error||"Error aaya","error"); }
+  });
+}
+
+function deleteRoute(rid) {
+  if (!confirm("Yeh route delete karna chahte ho?")) return;
+  fetch("/api/admin/routes/"+rid,{method:"DELETE"})
+  .then(function(r){return r.json();})
+  .then(function(){ loadRoutes(); loadDashboard(); });
+}
+
+// ── USERS ─────────────────────────────────────────────────────────────────────
+function loadUsers() {
+  fetch("/api/admin/users").then(function(r){return r.json();}).then(function(users){
+    allUsers = users;
+    // stats
+    document.getElementById("u-total").textContent = users.length;
+    fetch("/api/admin/tickets").then(function(r){return r.json();}).then(function(tickets){
+      var activeEmails = new Set(tickets.map(function(t){return t.email;}));
+      var active = users.filter(function(u){return activeEmails.has(u.email);}).length;
+      document.getElementById("u-active").textContent = active;
+      document.getElementById("u-new").textContent = users.length - active;
+    });
+    renderUsers(users);
+  });
+}
+
+function renderUsers(users) {
+  var html = "";
+  if (!users.length) { html='<tr class="empty-row"><td colspan="9">Koi user nahi</td></tr>'; }
+  else {
+    users.forEach(function(u){
+      var shortHash = u.password ? u.password.slice(0,16)+"..." : "—";
+      html += '<tr>' +
+        '<td style="color:var(--accent);font-weight:700">#' + u.id + '</td>' +
+        '<td><b>' + u.name + '</b></td>' +
+        '<td style="color:var(--primary)">' + u.email + '</td>' +
+        '<td>' + (u.phone||'—') + '</td>' +
+        '<td><span style="font-family:monospace;font-size:.7rem;color:var(--muted);background:#0a0e1a;padding:3px 6px;border-radius:4px">' + shortHash + '</span></td>' +
+        '<td><span class="badge ' + (u.role==='admin'?'badge-purple':'badge-green') + '">' + u.role.toUpperCase() + '</span></td>' +
+        '<td style="color:var(--muted);font-size:.75rem">' + (u.created_at?u.created_at.slice(0,10):'—') + '</td>' +
+        '<td><button class="btn btn-success btn-sm" onclick="viewUser('+JSON.stringify(u)+')">👁 View</button></td>' +
+        '<td><button class="btn btn-danger btn-sm" onclick="deleteUser('+u.id+',\''+u.name+'\')">🗑</button></td>' +
+        '</tr>';
+    });
+  }
+  document.getElementById("usersBody").innerHTML = html;
+}
+
+function viewUser(u) {
+  // Fetch this user tickets
+  fetch("/api/admin/tickets").then(function(r){return r.json();}).then(function(tickets){
+    var userTickets = tickets.filter(function(t){return t.email===u.email;});
+    var ticketRows = userTickets.length ? userTickets.map(function(t){
+      return '<tr><td style="color:var(--accent);font-size:.75rem">'+t.id+'</td><td>'+t.from_city+' → '+t.to_city+'</td><td>'+t.journey_date+'</td><td style="color:var(--success)">₹'+t.amount+'</td><td>'+statusBadge(t.status)+'</td></tr>';
+    }).join("") : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">Koi ticket nahi</td></tr>';
+
+    document.getElementById("modalContent").innerHTML =
+      '<div style="display:grid;gap:12px;margin-bottom:20px">'+
+        '<div style="display:flex;gap:12px;flex-wrap:wrap">'+
+          infoBox("🆔 User ID", "#"+u.id) +
+          infoBox("👤 Name", u.name) +
+          infoBox("📧 Login Email", u.email) +
+          infoBox("📱 Phone", u.phone||"—") +
+          infoBox("🎭 Role", u.role.toUpperCase()) +
+          infoBox("📅 Joined", u.created_at?u.created_at.slice(0,10):"—") +
+        '</div>'+
+        '<div style="background:#0a0e1a;border:1px solid var(--border);border-radius:8px;padding:12px">'+
+          '<div style="font-size:.72rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase">🔐 Password Hash (SHA-256)</div>'+
+          '<div style="font-family:monospace;font-size:.75rem;color:var(--accent);word-break:break-all">'+u.password+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<h4 style="color:var(--light);margin-bottom:10px;font-size:.85rem">🎫 Booking History ('+userTickets.length+' tickets)</h4>'+
+      '<div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>PNR</th><th>Route</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+ticketRows+'</tbody></table></div>';
+
+    document.getElementById("userModal").style.display = "flex";
+  });
+}
+
+function infoBox(label, val) {
+  return '<div style="background:#0a0e1a;border:1px solid var(--border);border-radius:8px;padding:10px 14px;min-width:140px;flex:1">'+
+    '<div style="font-size:.7rem;color:var(--muted);margin-bottom:3px">'+label+'</div>'+
+    '<div style="font-weight:700;font-size:.9rem">'+val+'</div>'+
+    '</div>';
+}
+
+function closeModal() {
+  document.getElementById("userModal").style.display = "none";
+}
+
+function filterUsers(q) {
+  q = q.toLowerCase();
+  var filtered = allUsers.filter(function(u){
+    return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.phone&&u.phone.includes(q));
+  });
+  renderUsers(filtered);
+}
+
+function deleteUser(uid, name) {
+  if (!confirm(name + " ko delete karna chahte ho?")) return;
+  fetch("/api/admin/users/"+uid,{method:"DELETE"})
+  .then(function(r){return r.json();})
+  .then(function(){ loadUsers(); loadDashboard(); });
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────────────────────
+function changePassword() {
+  var old_password = document.getElementById("pwOld").value;
+  var new_password = document.getElementById("pwNew").value;
+  var conf = document.getElementById("pwConf").value;
+  if (!old_password||!new_password) { showAlert("pwAlert","Sabhi fields bharo!","error"); return; }
+  if (new_password !== conf) { showAlert("pwAlert","New passwords match nahi karte!","error"); return; }
+  if (new_password.length < 6) { showAlert("pwAlert","Password kam se kam 6 characters ka hona chahiye!","error"); return; }
+  fetch("/api/admin/change-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({old_password,new_password})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if (d.success) {
+      showAlert("pwAlert","✅ Password successfully change ho gaya!","success");
+      ["pwOld","pwNew","pwConf"].forEach(function(id){ document.getElementById(id).value=""; });
+    } else { showAlert("pwAlert",d.error||"Error aaya","error"); }
+  });
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function statusBadge(s) {
+  var cls = s==='confirmed'?'badge-green':s==='cancelled'?'badge-red':'badge-yellow';
+  return '<span class="badge ' + cls + '">' + s.toUpperCase() + '</span>';
+}
+
+function showAlert(id, msg, type) {
+  var el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = "alert alert-" + type;
+  el.style.display = "block";
+  setTimeout(function(){ el.style.display = "none"; }, 4000);
+}
+
+// ── TICKET MODAL ──────────────────────────────────────────────────────────────
+function openTicketModal(t) {
+  document.getElementById("modalPnrSub").textContent = "PNR: " + t.id;
+  document.getElementById("tm-route").innerHTML =
+    "<div><div style='font-size:.72rem;color:#a78bfa;font-weight:700;text-transform:uppercase;margin-bottom:4px'>From</div>" +
+    "<div style='font-size:1.3rem;font-weight:800'>" + t.from_city + "</div>" +
+    "<div style='font-size:.82rem;color:var(--muted);margin-top:2px'>Departs: " + t.departure + "</div></div>" +
+    "<div style='text-align:center'><div style='font-size:2rem;color:var(--primary)'>→</div><div style='font-size:.7rem;color:var(--muted)'>Direct</div></div>" +
+    "<div style='text-align:right'><div style='font-size:.72rem;color:#a78bfa;font-weight:700;text-transform:uppercase;margin-bottom:4px'>To</div>" +
+    "<div style='font-size:1.3rem;font-weight:800'>" + t.to_city + "</div>" +
+    "<div style='font-size:.82rem;color:var(--muted);margin-top:2px'>Arrives: " + t.arrival + "</div></div>";
+
+  document.getElementById("tm-grid").innerHTML =
+    ibox("👤 Passenger", "<b>"+t.passenger+"</b>") +
+    ibox("📅 Journey Date", t.journey_date) +
+    ibox("💺 Seat No.", "<span style='color:#a78bfa;font-size:1.3rem;font-weight:900'>"+t.seat_no+"</span>", true) +
+    ibox("🚌 Bus Type", t.bus_type) +
+    ibox("📧 Email", "<span style='font-size:.78rem'>"+t.email+"</span>") +
+    ibox("📱 Phone", t.phone);
+
+  var sc = t.status==="confirmed"?"color:#6ee7b7":t.status==="cancelled"?"color:#fca5a5":"color:#fcd34d";
+  document.getElementById("tm-payment").innerHTML =
+    ibox("💰 Amount Paid", "<span style='color:#6ee7b7;font-size:1.1rem;font-weight:800'>Rs."+t.amount+"</span>", true) +
+    ibox("🧾 Payment ID", "<span style='font-size:.7rem;font-family:monospace;word-break:break-all'>"+(t.payment_id||"—")+"</span>") +
+    ibox("📌 Status", "<span style='"+sc+";font-weight:800'>"+(t.status||"—").toUpperCase()+"</span>", true);
+
+  window._adminTicket = t;
+  var actions = "";
+  if(t.status !== "cancelled") {
+    actions += "<button class='btn btn-danger btn-sm' id='modalCancelBtn'>❌ Cancel</button>";
+  }
+  actions += "<button class='btn btn-primary btn-sm' id='modalPrintBtn'>🖨 Print</button>";
+  actions += "<button class='btn btn-sm' style='background:var(--border);color:var(--light)' id='modalCloseBtn'>Close</button>";
+  document.getElementById("tm-actions").innerHTML = actions;
+
+  // Attach events after rendering
+  var cb = document.getElementById("modalCancelBtn");
+  if(cb) cb.onclick = function(){ cancelTicket(t.id); closeTicketModal(); };
+  var pb = document.getElementById("modalPrintBtn");
+  if(pb) pb.onclick = printAdminTicket;
+  var xb = document.getElementById("modalCloseBtn");
+  if(xb) xb.onclick = closeTicketModal;
+
+  document.getElementById("ticketModal").style.display = "flex";
+}
+
+function ibox(label, val, hi) {
+  return "<div style='padding:14px 20px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);"+(hi?"background:#1a1429;":"")+"'>" +
+    "<div style='font-size:.68rem;color:var(--muted);text-transform:uppercase;font-weight:600;margin-bottom:4px'>"+label+"</div>" +
+    "<div style='font-size:.88rem'>"+val+"</div></div>";
+}
+
+function closeTicketModal() {
+  document.getElementById("ticketModal").style.display = "none";
+}
+
+function printAdminTicket() {
+  var t = window._adminTicket;
+  if(!t) return;
+  var w = window.open("","_blank","width=680,height=820");
+  w.document.write("<!DOCTYPE html><html><head><title>Ticket "+t.id+"</title>"+
+    "<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Segoe UI,sans-serif;padding:24px;background:#fff;color:#1e293b}"+
+    ".hdr{background:linear-gradient(135deg,#4c1d95,#2e1065);color:#fff;padding:20px 24px;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center}"+
+    ".hdr h1{font-size:1.3rem;font-weight:800}.pnr{font-size:1rem;font-weight:800;letter-spacing:3px}"+
+    ".route{background:#f5f3ff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;border:1px solid #e9d5ff;border-top:none}"+
+    ".city{font-size:1.2rem;font-weight:800;color:#4c1d95}.tm{font-size:.8rem;color:#6b7280;margin-top:3px}"+
+    ".grid{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #e9d5ff;border-top:none;border-radius:0 0 12px 12px;overflow:hidden}"+
+    ".box{padding:13px 18px;border-right:1px solid #e9d5ff;border-bottom:1px solid #e9d5ff}"+
+    ".lbl{font-size:.66rem;color:#7c3aed;text-transform:uppercase;font-weight:700;margin-bottom:3px}"+
+    ".val{font-size:.88rem;font-weight:600}.seat{color:#6d28d9;font-size:1.3rem;font-weight:900}"+
+    ".amt{color:#059669;font-size:1rem;font-weight:800}"+
+    ".badge{display:inline-block;background:#d1fae5;color:#065f46;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700}"+
+    ".footer{margin-top:14px;text-align:center;font-size:.7rem;color:#9ca3af;border-top:2px dashed #e9d5ff;padding-top:12px}"+
+    ".barcode{font-family:monospace;letter-spacing:3px;font-size:.72rem;color:#6d28d9;font-weight:700}"+
+    "@media print{body{padding:10px}}</style></head><body>"+
+    "<div class='hdr'>"+
+      "<div><div style='font-size:1.5rem;margin-bottom:2px'>🚌 <b>BusGo</b></div><div style='font-size:.72rem;opacity:.8'>Official Bus Ticket — Admin Copy</div></div>"+
+      "<div style='text-align:right'><div style='font-size:.68rem;opacity:.8;margin-bottom:2px'>PNR NUMBER</div>"+
+      "<div class='pnr'>"+t.id+"</div><div style='margin-top:6px'><span class='badge'>✓ "+t.status.toUpperCase()+"</span></div></div>"+
+    "</div>"+
+    "<div class='route'>"+
+      "<div><div class='city'>"+t.from_city+"</div><div class='tm'>Departs: "+t.departure+"</div></div>"+
+      "<div style='font-size:2rem;color:#7c3aed'>→</div>"+
+      "<div style='text-align:right'><div class='city'>"+t.to_city+"</div><div class='tm'>Arrives: "+t.arrival+"</div></div>"+
+    "</div>"+
+    "<div class='grid'>"+
+      "<div class='box'><div class='lbl'>👤 Passenger</div><div class='val'>"+t.passenger+"</div></div>"+
+      "<div class='box'><div class='lbl'>📅 Journey Date</div><div class='val'>"+t.journey_date+"</div></div>"+
+      "<div class='box' style='background:#f5f3ff'><div class='lbl'>💺 Seat</div><div class='seat'>"+t.seat_no+"</div></div>"+
+      "<div class='box'><div class='lbl'>🚌 Bus Type</div><div class='val'>"+t.bus_type+"</div></div>"+
+      "<div class='box'><div class='lbl'>📧 Email</div><div class='val' style='font-size:.75rem'>"+t.email+"</div></div>"+
+      "<div class='box'><div class='lbl'>📱 Phone</div><div class='val'>"+t.phone+"</div></div>"+
+      "<div class='box' style='background:#f0fdf4'><div class='lbl'>💰 Amount</div><div class='amt'>Rs."+t.amount+"</div></div>"+
+      "<div class='box' style='grid-column:span 2'><div class='lbl'>🧾 Payment ID</div><div class='val' style='font-size:.72rem;font-family:monospace'>"+t.payment_id+"</div></div>"+
+    "</div>"+
+    "<div class='footer'>"+
+      "<div class='barcode'>"+t.id+" | "+t.from_city.toUpperCase()+" to "+t.to_city.toUpperCase()+" | "+t.journey_date+"</div>"+
+      "<div style='margin-top:6px'>Kripya journey ke din valid ID proof saath rakhen.</div>"+
+      "<div style='margin-top:4px;font-weight:700;color:#6d28d9'>BusGo — India ka sabse aasaan bus booking platform</div>"+
+    "</div>"+
+    "<script>window.onload=function(){window.print()}<\/script>"+
+    "</body></html>");
+  w.document.close();
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+  document.getElementById("ticketModal").addEventListener("click", function(e){
+    if(e.target===this) closeTicketModal();
+  });
+});
+
+
+// ── CONNECTED ROUTES ──────────────────────────────────────────────────────────
+var allConnected = [];
+
+function loadConnectedRoutes() {
+  document.getElementById("connectedBody").innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">Loading...</td></tr>';
+  fetch("/api/admin/connected-routes").then(function(r){return r.json();}).then(function(data){
+    allConnected = data;
+
+    // Stats
+    document.getElementById("cr-total").textContent = data.length;
+    var cities = new Set();
+    data.forEach(function(r){ cities.add(r.from_city); cities.add(r.via); cities.add(r.to_city); });
+    document.getElementById("cr-cities").textContent = cities.size;
+    var avgPrice = data.length ? Math.round(data.reduce(function(s,r){return s+r.total_price;},0)/data.length) : 0;
+    document.getElementById("cr-avgprice").textContent = "₹"+avgPrice;
+
+    renderConnected(data);
+    renderNetworkGrid(data);
+  });
+}
+
+function renderConnected(data) {
+  document.getElementById("crTableTitle").textContent = "Connected Routes (" + data.length + ")";
+  var tbody = document.getElementById("connectedBody");
+  if(!data.length){
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Koi connecting route nahi mila</td></tr>';
+    return;
+  }
+  tbody.innerHTML = "";
+  data.forEach(function(c, i){
+    var leg1 = c.legs[0], leg2 = c.legs[1];
+    var tr = document.createElement("tr");
+
+    // Build via badges using DOM
+    var viaDiv = document.createElement("div");
+    viaDiv.style.cssText = "display:flex;gap:4px;flex-wrap:wrap";
+    c.via.forEach(function(v){
+      var span = document.createElement("span");
+      span.className = "badge";
+      span.style.cssText = "background:#2e1065;color:#c4b5fd;cursor:pointer";
+      span.textContent = "🔄 " + v;
+      span.addEventListener("click", (function(via){ return function(){
+        filterConnectedVia(via);
+        document.getElementById("crViaFilter").value = via;
+      };})(v));
+      viaDiv.appendChild(span);
+    });
+
+    tr.innerHTML =
+      "<td style='color:var(--muted);font-size:.75rem'>"+(i+1)+"</td>" +
+      "<td><b>"+c.from_city+"</b></td>" +
+      "<td></td>" + // via cell - will fill below
+      "<td><b>"+c.to_city+"</b></td>" +
+      "<td style='font-size:.78rem'>"+
+        "<div style='color:var(--primary)'>"+leg1.from+" → "+leg1.to+"</div>"+
+        "<div style='color:var(--muted)'>"+leg1.dep+" → "+leg1.arr+"</div>"+
+        "<div><span class='badge badge-blue'>"+leg1.type+"</span> <span style='color:#6ee7b7'>₹"+leg1.price+"</span></div>"+
+      "</td>" +
+      "<td style='font-size:.78rem'>"+
+        "<div style='color:var(--primary)'>"+leg2.from+" → "+leg2.to+"</div>"+
+        "<div style='color:var(--muted)'>"+leg2.dep+" → "+leg2.arr+"</div>"+
+        "<div><span class='badge badge-blue'>"+leg2.type+"</span> <span style='color:#6ee7b7'>₹"+leg2.price+"</span></div>"+
+      "</td>" +
+      "<td style='font-weight:800;color:#a78bfa'>₹"+c.total_price+"</td>" +
+      "<td><span class='badge' style='background:#1e1035;color:#a78bfa'>"+c.type+"</span></td>";
+
+    // Insert via div into 3rd td
+    tr.cells[2].appendChild(viaDiv);
+    tbody.appendChild(tr);
+  });
+}
+
+
+function filterConnected(q) {
+  q = (q||"").toLowerCase();
+  var stopFilter = document.getElementById("crFilter").value;
+  var filtered = allConnected.filter(function(r){
+    var matchQ = !q || r.from_city.toLowerCase().includes(q) ||
+                       r.to_city.toLowerCase().includes(q) ||
+                       r.via.toLowerCase().includes(q) ||
+                       r.route_summary.toLowerCase().includes(q);
+    var matchStop = !stopFilter || r.type === stopFilter;
+    return matchQ && matchStop;
+  });
+  renderConnected(filtered);
+  document.getElementById("cr-total").textContent = filtered.length + " (filtered)";
+}
+
+function renderNetworkGrid(data) {
+  // Group by from_city
+  var cityMap = {};
+  data.forEach(function(r){
+    if(!cityMap[r.from_city]) cityMap[r.from_city] = {direct:[], via:[]};
+    cityMap[r.from_city].direct.push(r.to_city);
+    if(!cityMap[r.from_city].via.includes(r.via)) cityMap[r.from_city].via.push(r.via);
+  });
+
+  var html = "";
+  Object.keys(cityMap).sort().forEach(function(city){
+    var info = cityMap[city];
+    var uniqueDest = [...new Set(info.direct)];
+    html += "<div style='background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px'>" +
+      "<div style='font-family:Syne,sans-serif;font-weight:700;color:var(--primary);margin-bottom:8px;font-size:.95rem'>📍 "+city+"</div>" +
+      "<div style='font-size:.72rem;color:var(--muted);margin-bottom:6px'>Connects to ("+uniqueDest.length+" cities):</div>" +
+      "<div style='display:flex;flex-wrap:wrap;gap:4px'>" +
+        uniqueDest.map(function(d){
+          return "<span style='background:#1e2d4a;color:var(--light);padding:2px 8px;border-radius:12px;font-size:.68rem'>"+d+"</span>";
+        }).join("") +
+      "</div>" +
+      "<div style='font-size:.7rem;color:var(--muted);margin-top:8px'>Via: "+info.via.slice(0,3).join(", ")+(info.via.length>3?"...":"")+"</div>" +
+    "</div>";
+  });
+  document.getElementById("networkGrid").innerHTML = html || '<div style="color:var(--muted)">No data</div>';
+}
+
+
+// ── CONNECTED ROUTES ──────────────────────────────────────────────────────────
+var _allConnected = [];
+
+function loadConnectedRoutes() {
+  document.getElementById("connectedBody").innerHTML = '<tr class="empty-row"><td colspan="8">Loading...</td></tr>';
+  fetch("/api/admin/indirect-routes")
+  .then(function(r){return r.json();})
+  .then(function(data){
+    _allConnected = data;
+
+    // Stats
+    document.getElementById("cr-total").textContent = data.length;
+    var cities = new Set();
+    var vias = new Set();
+    data.forEach(function(c){
+      cities.add(c.from_city); cities.add(c.to_city);
+      c.via.forEach(function(v){vias.add(v);});
+    });
+    document.getElementById("cr-cities").textContent = cities.size;
+    document.getElementById("cr-via").textContent = vias.size;
+
+    // Populate via filter
+    var viaSelect = document.getElementById("crViaFilter");
+    viaSelect.innerHTML = '<option value="">All Interchange Cities</option>';
+    Array.from(vias).sort().forEach(function(v){
+      var opt = document.createElement("option");
+      opt.value = v; opt.textContent = v;
+      viaSelect.appendChild(opt);
+    });
+
+    // Network map - show hub cities
+    var hubCount = {};
+    data.forEach(function(c){
+      c.via.forEach(function(v){ hubCount[v] = (hubCount[v]||0)+1; });
+    });
+    var hubs = Object.keys(hubCount).sort(function(a,b){return hubCount[b]-hubCount[a];});
+    var mapContainer = document.getElementById("routeNetworkMap");
+    mapContainer.innerHTML = "";
+    if(!hubs.length){
+      mapContainer.innerHTML = "<div style='color:var(--muted);text-align:center;width:100%'>Koi hub city nahi mili</div>";
+    } else {
+      hubs.forEach(function(hub){
+        var intensity = Math.min(hubCount[hub]/20, 1);
+        var size = 60 + Math.round(intensity*40);
+        var alpha = 0.3 + intensity*0.7;
+        var wrap = document.createElement("div");
+        wrap.style.cssText = "text-align:center;cursor:pointer";
+        var inner = document.createElement("div");
+        inner.style.cssText = "width:"+size+"px;height:"+size+"px;background:rgba(139,92,246,"+alpha+");border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;border:2px solid var(--primary)";
+        inner.innerHTML = "<div style='text-align:center'><div style='font-size:"+Math.max(9,Math.round(10+intensity*4))+"px;font-weight:800;color:#fff'>"+hub+"</div><div style='font-size:9px;color:#c4b5fd'>"+hubCount[hub]+" routes</div></div>";
+        wrap.appendChild(inner);
+        wrap.addEventListener("click", (function(h){ return function(){
+          filterConnectedVia(h);
+          document.getElementById("crViaFilter").value = h;
+        };})(hub));
+        mapContainer.appendChild(wrap);
+      });
+    }
+
+    renderConnected(data);
+  });
+}
+
+
+function filterConnected(q) {
+  q = q.toLowerCase();
+  var filtered = _allConnected.filter(function(c){
+    return c.from_city.toLowerCase().includes(q) ||
+           c.to_city.toLowerCase().includes(q) ||
+           c.via.some(function(v){return v.toLowerCase().includes(q);}) ||
+           c.route_summary.toLowerCase().includes(q);
+  });
+  renderConnected(filtered);
+}
+
+function filterConnectedVia(via) {
+  if(!via){ renderConnected(_allConnected); return; }
+  var filtered = _allConnected.filter(function(c){
+    return c.via.includes(via);
+  });
+  renderConnected(filtered);
+}
+
+</script>
+
+<!-- Ticket Detail Modal -->
+<div id="ticketModal" style="display:none;position:fixed;inset:0;background:#000a;z-index:9999;align-items:center;justify-content:center">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;width:620px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px #0008">
+    <!-- Modal Header -->
+    <div style="background:linear-gradient(135deg,#4c1d95,#2e1065);border-radius:20px 20px 0 0;padding:24px 28px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-family:Syne,sans-serif;font-size:1.2rem;font-weight:800;color:#fff">🎫 Ticket Details</div>
+        <div style="font-size:.8rem;color:#c4b5fd;margin-top:2px" id="modalPnrSub">PNR: —</div>
+      </div>
+      <button onclick="closeTicketModal()" style="background:#ffffff22;border:1px solid #ffffff33;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center">✕</button>
+    </div>
+    <!-- Modal Body -->
+    <div id="ticketModalBody" style="padding:0">
+      <!-- Route Section -->
+      <div id="tm-route" style="display:flex;justify-content:space-between;align-items:center;padding:20px 28px;background:#1a1429;border-bottom:1px solid var(--border)"></div>
+      <!-- Info Grid -->
+      <div id="tm-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--border)"></div>
+      <!-- Payment Section -->
+      <div id="tm-payment" style="display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--border)"></div>
+      <!-- Actions -->
+      <div style="padding:16px 28px;display:flex;gap:10px;justify-content:flex-end" id="tm-actions"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

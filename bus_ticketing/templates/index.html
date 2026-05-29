@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BusGo – Bus Ticketing</title>
+<style>
+:root{--primary:#e11d48;--success:#0891b2;--danger:#ef4444;--bg:#fff1f2;--card:#fff;--text:#4c0519;--muted:#9f5a6b;--border:#fecdd3}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* AUTH SCREEN */
+#authScreen{position:fixed;inset:0;background:linear-gradient(135deg,#9f1239,#881337);display:flex;align-items:center;justify-content:center;z-index:999}
+.auth-box{background:#fff;border-radius:20px;padding:40px;width:420px;box-shadow:0 20px 60px #0003}
+.auth-logo{text-align:center;font-size:2rem;font-weight:800;color:var(--primary);margin-bottom:4px}
+.auth-sub{text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:28px}
+.auth-tabs{display:flex;background:#f1f5f9;border-radius:10px;padding:4px;margin-bottom:24px}
+.auth-tab{flex:1;text-align:center;padding:9px;border-radius:8px;cursor:pointer;font-weight:600;font-size:.9rem;color:var(--muted);transition:.2s}
+.auth-tab.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px #0001}
+.auth-form{display:none}.auth-form.active{display:block}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase}
+.form-group input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:.95rem;color:var(--text);font-family:inherit}
+.form-group input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px #e11d4815}
+.auth-btn{width:100%;padding:12px;background:var(--primary);border:none;border-radius:10px;color:#fff;font-size:1rem;font-weight:700;cursor:pointer;margin-top:4px;font-family:inherit;transition:.2s}
+.auth-btn:hover{background:#1e40af}
+.auth-alert{padding:10px 14px;border-radius:8px;font-size:.85rem;margin-bottom:12px;display:none}
+.auth-alert.error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.auth-alert.success{background:#d1fae5;color:#065f46;border:1px solid #a7f3d0}
+
+/* HEADER */
+header{background:linear-gradient(135deg,#9f1239,#881337);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px #0002}
+header h1{font-size:1.4rem;font-weight:800}
+nav{display:flex;gap:8px;margin-left:auto;align-items:center}
+nav button{background:#ffffff22;border:1px solid #ffffff44;color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:.85rem;font-family:inherit;transition:.2s}
+nav button:hover{background:#ffffff44}
+nav button.active{background:#fff;color:var(--primary)}
+.user-info{display:flex;align-items:center;gap:8px;background:#ffffff22;padding:6px 14px;border-radius:8px;font-size:.85rem}
+.user-avatar{width:28px;height:28px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:700;font-size:.8rem}
+
+/* MAIN */
+.container{max-width:960px;margin:32px auto;padding:0 16px}
+.card{background:var(--card);border-radius:16px;padding:28px;box-shadow:0 2px 12px #0001;margin-bottom:24px}
+h2{font-size:1.2rem;font-weight:700;margin-bottom:20px;color:var(--primary)}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase}
+input,select{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:.95rem;color:var(--text);background:#fff;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--primary)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 22px;border:none;border-radius:8px;font-size:.95rem;font-weight:600;cursor:pointer;transition:.2s;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff;width:100%;margin-top:16px}
+.btn-success{background:var(--success);color:#fff}
+.btn-outline{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+.route-card{border:1.5px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;margin-bottom:12px;transition:.2s}
+.route-card:hover{border-color:var(--primary);background:#fff1f2}
+.route-card.selected{border-color:var(--primary);background:#fff1f2;box-shadow:0 0 0 3px #e11d4822}
+.city{font-size:1.1rem;font-weight:700}.time{font-size:.9rem;color:var(--muted)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:600}
+.badge-blue{background:#cffafe;color:#0891b2}.badge-green{background:#fce7f3;color:#9f1239}.badge-yellow{background:#fef3c7;color:#92400e}
+.price{font-size:1.3rem;font-weight:800;color:var(--primary)}
+.divider{border:none;border-top:1.5px solid var(--border);margin:20px 0}
+.step{display:none}.step.active{display:block}
+.steps-bar{display:flex;margin-bottom:28px;border-radius:12px;overflow:hidden;border:1.5px solid var(--border)}
+.step-item{flex:1;text-align:center;padding:12px;font-size:.85rem;font-weight:600;color:var(--muted);background:#f8fafc}
+.step-item.active{background:var(--primary);color:#fff}.step-item.done{background:#fce7f3;color:var(--primary)}
+.pay-methods{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.pay-btn{flex:1;min-width:120px;padding:14px;border:2px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;text-align:center;font-weight:600;font-size:.9rem;transition:.2s}
+.pay-btn.active{border-color:var(--primary);background:#fff1f2;color:var(--primary)}
+.pay-icon{font-size:1.5rem;display:block;margin-bottom:4px}
+.ticket-box{border:2px dashed var(--primary);border-radius:16px;padding:24px;background:#fff1f2}
+.ticket-row{display:flex;justify-content:space-between;margin-bottom:12px;gap:8px}
+.ticket-label{font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase}
+.ticket-val{font-weight:700;font-size:.95rem}
+.pnr{font-size:1.6rem;font-weight:900;color:var(--primary);letter-spacing:4px;text-align:center;margin:12px 0}
+.alert{padding:12px 16px;border-radius:8px;font-size:.9rem;margin-bottom:16px}
+.alert-info{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+.alert-success{background:#d1fae5;color:#065f46;border:1px solid #a7f3d0}
+.alert-error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.spinner{display:inline-block;width:18px;height:18px;border:3px solid #fff4;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px;color:var(--muted)}
+.history-row{display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px}
+.btn-row{display:flex;gap:12px;margin-top:20px}
+.profile-card{background:linear-gradient(135deg,#9f1239,#881337);border-radius:16px;padding:28px;color:#fff;margin-bottom:20px;display:flex;align-items:center;gap:20px}
+.profile-avatar{width:60px;height:60px;background:#ffffff33;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:800}
+@media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}.pay-methods{flex-direction:column}}
+.timing-btn{flex:1;min-width:110px;padding:12px 10px;border:2px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;text-align:center;transition:.2s;user-select:none}
+.timing-btn:hover{border-color:var(--primary);background:#fff1f2}
+.timing-btn.active{border-color:var(--primary);background:linear-gradient(135deg,#fff1f2,#ffe4e6);box-shadow:0 0 0 3px #e11d4818}
+.bp-card{flex:1;min-width:160px;max-width:220px;padding:12px 14px;border:2px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;transition:.2s}
+.bp-card:hover{border-color:var(--primary);background:#fff1f2}
+.bp-card.selected{border-color:var(--primary);background:#fff1f2;box-shadow:0 0 0 3px #e11d4818}
+/* PDF Print Styles */
+@media print {
+  body * { visibility: hidden !important; }
+  #printArea, #printArea * { visibility: visible !important; }
+  #printArea {
+    position: fixed !important;
+    left: 0; top: 0;
+    width: 100%;
+    background: #fff !important;
+    z-index: 99999;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .no-print { display: none !important; }
+}
+
+/* Ticket Print Design */
+#printArea {
+  display: none;
+}
+.print-ticket {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  max-width: 600px;
+  margin: 0 auto;
+  background: #fff;
+  color: #1e293b;
+}
+.print-header {
+  background: linear-gradient(135deg,#9f1239,#881337);
+  color: #fff;
+  padding: 24px 28px;
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.print-header h1 { font-size: 1.4rem; font-weight: 800; }
+.print-header .pnr-box { text-align: right; }
+.print-header .pnr-label { font-size: .7rem; opacity: .8; text-transform: uppercase; }
+.print-header .pnr-val { font-size: 1.1rem; font-weight: 800; letter-spacing: 2px; }
+.print-body { border: 2px solid #fecdd3; border-top: none; border-radius: 0 0 12px 12px; overflow: hidden; }
+.print-route { background: #fff1f2; padding: 20px 28px; display: flex; justify-content: space-between; align-items: center; }
+.print-city { font-size: 1.3rem; font-weight: 800; color: #9f1239; }
+.print-time { font-size: .85rem; color: #9f5a6b; margin-top: 2px; }
+.print-arrow { font-size: 2rem; color: #e11d48; }
+.print-details { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; border-top: 1.5px solid #fecdd3; }
+.print-detail-box { padding: 16px 20px; border-right: 1.5px solid #fecdd3; }
+.print-detail-box:last-child { border-right: none; }
+.print-detail-label { font-size: .7rem; color: #9f5a6b; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+.print-detail-val { font-size: .95rem; font-weight: 700; }
+.print-seat-highlight { background: #fff1f2; }
+.print-seat-val { color: #e11d48; font-size: 1.3rem; font-weight: 900; }
+.print-divider { border: none; border-top: 2px dashed #fecdd3; margin: 0 20px; }
+.print-payment { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; }
+.print-footer { background: #fff1f2; padding: 14px 28px; text-align: center; font-size: .75rem; color: #9f5a6b; border-top: 1.5px solid #fecdd3; }
+.print-barcode { font-family: monospace; font-size: .65rem; letter-spacing: 3px; color: #9f1239; font-weight: 700; }
+.print-status-badge { display: inline-block; background: #d1fae5; color: #065f46; padding: 3px 12px; border-radius: 20px; font-size: .75rem; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen">
+  <div class="auth-box">
+    <div class="auth-logo">🚌 BusGo</div>
+    <div class="auth-sub">India ka sabse aasaan bus booking platform</div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login')">Login</div>
+      <div class="auth-tab" onclick="switchTab('signup')">Sign Up</div>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div class="auth-form active" id="loginForm">
+      <div class="auth-alert" id="loginAlert"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="lEmail" placeholder="aapka@email.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="lPass" placeholder="Password"></div>
+      <button class="auth-btn" onclick="doLogin()">Login →</button>
+      <p style="text-align:center;margin-top:14px;font-size:.82rem;color:var(--muted)">Account nahi hai? <span style="color:var(--primary);cursor:pointer;font-weight:600" onclick="switchTab('signup')">Sign Up karo</span></p>
+    </div>
+
+    <!-- SIGNUP FORM -->
+    <div class="auth-form" id="signupForm">
+      <div class="auth-alert" id="signupAlert"></div>
+      <div class="form-group"><label>Full Name</label><input type="text" id="sName" placeholder="Rahul Sharma"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="sEmail" placeholder="rahul@email.com"></div>
+      <div class="form-group"><label>Phone</label><input type="tel" id="sPhone" placeholder="9876543210" maxlength="10"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="sPass" placeholder="Min 6 characters"></div>
+      <div class="form-group"><label>Confirm Password</label><input type="password" id="sPass2" placeholder="Password dobara likho"></div>
+      <button class="auth-btn" onclick="doSignup()">Account Banao →</button>
+      <p style="text-align:center;margin-top:14px;font-size:.82rem;color:var(--muted)">Pehle se account hai? <span style="color:var(--primary);cursor:pointer;font-weight:600" onclick="switchTab('login')">Login karo</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<header>
+  <span>🚌</span><h1>BusGo</h1>
+  <nav>
+    <button class="active" onclick="showPage('book')">🎫 Book Ticket</button>
+    <button onclick="showPage('history')">📋 My Tickets</button>
+    <button onclick="showPage('profile')">👤 Profile</button>
+    <div class="user-info">
+      <div class="user-avatar" id="headerAvatar">?</div>
+      <span id="headerName">User</span>
+    </div>
+    <button onclick="doLogout()" style="background:#ffffff33;border-color:#ffffff55">Logout</button>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- BOOK PAGE -->
+  <div id="page-book">
+    <div class="steps-bar">
+      <div class="step-item active" id="si-1">① Search</div>
+      <div class="step-item" id="si-2">② Details</div>
+      <div class="step-item" id="si-3">③ Seat</div>
+      <div class="step-item" id="si-4">④ Payment</div>
+      <div class="step-item" id="si-5">⑤ Confirm</div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="step active" id="s1">
+      <div class="card">
+        <h2>🔍 Search Buses</h2>
+        <div class="grid3">
+          <div><label>From</label>
+            <select id="sFrom">
+              <option value="">-- City Chuno --</option>
+              <option>Agra</option><option>Aurangabad</option><option>Bangalore</option>
+              <option>Bhubaneswar</option><option>Chandigarh</option><option>Chennai</option>
+              <option>Coimbatore</option><option>Delhi</option><option>Goa</option>
+              <option>Hyderabad</option><option>Jaipur</option><option>Kolkata</option>
+              <option>Lucknow</option><option>Madurai</option><option>Mumbai</option>
+              <option>Mysore</option><option>Nashik</option><option>Patna</option>
+              <option>Pondicherry</option><option>Pune</option><option>Siliguri</option>
+              <option>Surat</option><option>Trichy</option><option>Udaipur</option>
+              <option>Varanasi</option><option>Vijayawada</option>
+            </select>
+          </div>
+          <div><label>To</label>
+            <select id="sTo">
+              <option value="">-- City Chuno --</option>
+              <option>Agra</option><option>Aurangabad</option><option>Bangalore</option>
+              <option>Bhubaneswar</option><option>Chandigarh</option><option>Chennai</option>
+              <option>Coimbatore</option><option>Delhi</option><option>Goa</option>
+              <option>Hyderabad</option><option>Jaipur</option><option>Kolkata</option>
+              <option>Lucknow</option><option>Madurai</option><option>Mumbai</option>
+              <option>Mysore</option><option>Nashik</option><option>Patna</option>
+              <option>Pondicherry</option><option>Pune</option><option>Siliguri</option>
+              <option>Surat</option><option>Trichy</option><option>Udaipur</option>
+              <option>Varanasi</option><option>Vijayawada</option>
+            </select>
+          </div>
+          <div><label>Date</label><input type="date" id="sDate"></div>
+        </div>
+        <button class="btn btn-primary" onclick="searchBuses()">🔍 Search Buses</button>
+      </div>
+
+      <!-- Timing Filter - shows after search -->
+      <div id="timingFilter" style="display:none;margin-bottom:16px">
+        <div class="card" style="padding:16px">
+          <div style="font-size:.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:12px">⏰ Departure Time Filter</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div class="timing-btn active" id="t-all" onclick="filterByTime('all')">
+              <span style="font-size:1.2rem">🕐</span>
+              <div style="font-weight:700;font-size:.85rem">All Times</div>
+              <div style="font-size:.72rem;color:var(--muted)">00:00 – 23:59</div>
+            </div>
+            <div class="timing-btn" id="t-morning" onclick="filterByTime('morning')">
+              <span style="font-size:1.2rem">🌅</span>
+              <div style="font-weight:700;font-size:.85rem">Morning</div>
+              <div style="font-size:.72rem;color:var(--muted)">05:00 – 11:59</div>
+            </div>
+            <div class="timing-btn" id="t-afternoon" onclick="filterByTime('afternoon')">
+              <span style="font-size:1.2rem">☀️</span>
+              <div style="font-weight:700;font-size:.85rem">Afternoon</div>
+              <div style="font-size:.72rem;color:var(--muted)">12:00 – 16:59</div>
+            </div>
+            <div class="timing-btn" id="t-evening" onclick="filterByTime('evening')">
+              <span style="font-size:1.2rem">🌆</span>
+              <div style="font-weight:700;font-size:.85rem">Evening</div>
+              <div style="font-size:.72rem;color:var(--muted)">17:00 – 20:59</div>
+            </div>
+            <div class="timing-btn" id="t-night" onclick="filterByTime('night')">
+              <span style="font-size:1.2rem">🌙</span>
+              <div style="font-weight:700;font-size:.85rem">Night</div>
+              <div style="font-size:.72rem;color:var(--muted)">21:00 – 04:59</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultsArea"></div>
+      <div id="selectBtn" style="display:none;text-align:right;margin-top:12px">
+        <button class="btn btn-primary" style="width:auto" onclick="goStep(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step" id="s2">
+      <div class="card">
+        <h2>👤 Passenger Details</h2>
+        <div id="selectedRouteInfo" class="alert alert-info" style="margin-bottom:20px"></div>
+        <div class="grid2">
+          <div><label>Full Name</label><input id="pName" type="text" placeholder="Rahul Sharma"></div>
+          <div><label>Email</label><input id="pEmail" type="email" placeholder="rahul@email.com"></div>
+          <div><label>Phone</label><input id="pPhone" type="tel" placeholder="9876543210" maxlength="10"></div>
+          <div><label>Journey Date</label><input id="pDate" type="date"></div>
+        </div>
+
+        <!-- Boarding Point Selection -->
+        <div style="margin-top:18px;grid-column:1/-1">
+          <label style="display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">🚏 Boarding Point Chuno</label>
+          <div id="boardingPointLoader" style="font-size:.85rem;color:var(--muted);padding:8px;display:flex;align-items:center;gap:8px">
+            <span class="spinner" style="border-color:#e11d4833;border-top-color:var(--primary)"></span> Boarding points load ho rahe hain...
+          </div>
+          <div id="boardingPointsList" style="display:none;flex-wrap:wrap;gap:10px"></div>
+          <input type="hidden" id="selectedBoardingPoint" value="">
+          <div id="selectedBPDisplay" style="display:none;margin-top:12px;padding:12px 16px;background:linear-gradient(135deg,#fff1f2,#ffe4e6);border:1.5px solid #fecdd3;border-radius:10px">
+            <div style="font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">✅ Selected Boarding Point</div>
+            <div style="font-weight:800;color:var(--primary);font-size:1rem" id="selectedBPName"></div>
+            <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap">
+              <span id="selectedBPTime" style="font-size:.82rem;color:var(--muted)"></span>
+              <span id="selectedBPLandmark" style="font-size:.82rem;color:var(--muted)"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-outline" onclick="goStep(1)">← Back</button>
+          <button class="btn btn-primary" style="width:auto;margin-top:0" onclick="bookTicket()">Book & Pay →</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- STEP 3: Seat Selection -->
+    <div class="step" id="s3">
+      <div class="card">
+        <h2>💺 Seat Chuno</h2>
+        <div id="seatRouteInfo" class="alert alert-info" style="margin-bottom:20px"></div>
+        <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <!-- Bus Layout -->
+          <div style="flex:1;min-width:260px">
+            <div style="background:#f8f0f2;border-radius:14px;padding:20px;border:2px solid var(--border)">
+              <!-- Driver -->
+              <div style="text-align:right;margin-bottom:16px">
+                <div style="display:inline-block;background:var(--primary);color:#fff;padding:6px 14px;border-radius:8px;font-size:.78rem;font-weight:700">🚗 Driver</div>
+              </div>
+              <!-- Legend -->
+              <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--muted)"><div style="width:16px;height:16px;background:#22c55e;border-radius:4px"></div>Available</div>
+                <div style="display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--muted)"><div style="width:16px;height:16px;background:#ef4444;border-radius:4px"></div>Booked</div>
+                <div style="display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--muted)"><div style="width:16px;height:16px;background:var(--primary);border-radius:4px"></div>Selected</div>
+              </div>
+              <!-- Seats Grid -->
+              <div id="seatGrid" style="display:flex;flex-direction:column;gap:8px"></div>
+            </div>
+          </div>
+          <!-- Selected Info -->
+          <div style="width:220px">
+            <div style="background:#f8f0f2;border-radius:12px;padding:16px;border:2px solid var(--border);position:sticky;top:20px">
+              <div style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Selected Seats</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                <div style="font-size:.82rem;color:var(--muted)">Max: <b>20 seats</b></div>
+                <div id="seatCountBadge" style="background:var(--primary);color:#fff;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:700">0 selected</div>
+              </div>
+              <div id="selectedSeatsChips" style="display:flex;flex-wrap:wrap;gap:6px;min-height:40px;padding:8px;background:#fff;border-radius:8px;border:1.5px solid var(--border);margin-bottom:10px">
+                <span style="color:var(--muted);font-size:.78rem;align-self:center">Seat click karo...</span>
+              </div>
+              <div style="font-size:.78rem;color:var(--muted);border-top:1px solid var(--border);padding-top:10px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Available</span><span id="availCount" style="color:#22c55e;font-weight:700">-</span></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Booked</span><span id="bookedCount" style="color:#ef4444;font-weight:700">-</span></div>
+                <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;margin-top:4px"><span>Total Amount</span><span id="totalAmountDisplay" style="color:var(--primary);font-weight:700">₹0</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:20px">
+          <button class="btn btn-outline" onclick="goStep(2)">← Back</button>
+          <button class="btn btn-primary" style="width:auto;margin-top:0" id="seatNextBtn" onclick="goToPayment()" disabled>Continue to Payment →</button>
+        </div>
+      </div>
+    </div>
+    <!-- STEP 4: Payment (was step 3) -->
+    <div class="step" id="s4">
+      <div class="card">
+        <h2>💳 Payment</h2>
+        <div id="payTicketSummary" class="alert alert-info" style="margin-bottom:20px"></div>
+        <div class="pay-methods">
+          <div class="pay-btn active" id="pm-card" onclick="selectPay('card')"><span class="pay-icon">💳</span>Card</div>
+          <div class="pay-btn" id="pm-upi" onclick="selectPay('upi')"><span class="pay-icon">📱</span>UPI</div>
+          <div class="pay-btn" id="pm-net" onclick="selectPay('net')"><span class="pay-icon">🏦</span>Net Banking</div>
+        </div>
+        <hr class="divider">
+        <div id="payCardForm">
+          <div class="grid2">
+            <div style="grid-column:1/-1"><label>Card Number</label><input id="cardNum" type="text" maxlength="19" placeholder="1234 5678 9012 3456" oninput="fmtCard(this)"></div>
+            <div><label>Expiry (MM/YY)</label><input id="cardExp" type="text" maxlength="5" placeholder="12/27" oninput="fmtExp(this)"></div>
+            <div><label>CVV</label><input id="cardCvv" type="password" maxlength="3" placeholder="•••"></div>
+            <div style="grid-column:1/-1"><label>Name on Card</label><input id="cardName" type="text" placeholder="Rahul Sharma"></div>
+          </div>
+        </div>
+        <div id="payUpiForm" style="display:none">
+          <label>UPI ID</label>
+          <input id="upiId" type="text" placeholder="rahul@gpay ya 9876543210@paytm">
+          <p style="font-size:.82rem;color:var(--muted);margin-top:8px">GPay, PhonePe, Paytm sab work karte hain.</p>
+        </div>
+        <div id="payNetForm" style="display:none">
+          <label>Bank Chuno</label>
+          <select id="bankSel">
+            <option value="">-- Bank Select Karo --</option>
+            <option>SBI</option><option>HDFC Bank</option><option>ICICI Bank</option>
+            <option>Axis Bank</option><option>PNB</option><option>Kotak Mahindra</option>
+          </select>
+        </div>
+        <hr class="divider">
+        <div class="btn-row">
+          <button class="btn btn-outline" onclick="goStep(3)">← Back</button>
+          <button class="btn btn-success" id="payBtn" onclick="processPayment()" style="flex:1">🔒 Pay Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step" id="s5">
+      <div class="card">
+        <div style="text-align:center;font-size:3rem;margin-bottom:8px">🎉</div>
+        <h2 style="text-align:center;color:var(--success)">Booking Confirmed!</h2>
+        <div class="alert alert-success" style="text-align:center;margin:12px 0" id="confirmMsg"></div>
+        <div class="ticket-box" id="ticketBox"></div>
+        <div class="btn-row" style="margin-top:16px">
+          <button class="btn btn-primary" style="flex:1;margin-top:0" onclick="downloadTicketPDF()">⬇️ Download PDF Ticket</button>
+          <button class="btn btn-outline" style="flex:1" onclick="resetAll()">🎫 Book Another Ticket</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY PAGE -->
+  <div id="page-history" style="display:none">
+    <div class="card">
+      <h2>📋 My Tickets</h2>
+      <div id="historyList"><div class="empty">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- PROFILE PAGE -->
+  <div id="page-profile" style="display:none">
+    <div class="profile-card">
+      <div class="profile-avatar" id="profileAvatar">?</div>
+      <div>
+        <div style="font-size:1.3rem;font-weight:800" id="profileName">User</div>
+        <div style="opacity:.8;margin-top:2px" id="profileEmail">email</div>
+        <div style="opacity:.7;font-size:.82rem;margin-top:4px" id="profilePhone">phone</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🔑 Password Change Karo</h2>
+      <div id="pwAlert" class="alert" style="display:none"></div>
+      <div class="grid2">
+        <div><label>Current Password</label><input type="password" id="pwOld" placeholder="Current password"></div>
+        <div></div>
+        <div><label>New Password</label><input type="password" id="pwNew" placeholder="Naya password"></div>
+        <div><label>Confirm Password</label><input type="password" id="pwConf" placeholder="Dobara likho"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" style="width:auto;margin-top:0" onclick="changePassword()">💾 Update Password</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var selectedRoute=null, currentTicket=null, payMethod="card", _routes=[];
+var currentUser = null;
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll(".auth-tab").forEach(function(t,i){ t.classList.toggle("active",(i===0&&tab==="login")||(i===1&&tab==="signup")); });
+  document.getElementById("loginForm").classList.toggle("active", tab==="login");
+  document.getElementById("signupForm").classList.toggle("active", tab==="signup");
+}
+
+function showAlert(id, msg, type) {
+  var el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = "auth-alert " + type;
+  el.style.display = "block";
+}
+
+function doLogin() {
+  var email = document.getElementById("lEmail").value.trim();
+  var pass  = document.getElementById("lPass").value;
+  if (!email||!pass) { showAlert("loginAlert","Email aur password dono bharo!","error"); return; }
+  fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,password:pass})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if (d.success) {
+      currentUser = {name: d.name, email: d.email, phone: d.phone||""};
+      enterApp();
+    } else {
+      showAlert("loginAlert", d.error||"Login fail hua", "error");
+    }
+  });
+}
+
+function doSignup() {
+  var name  = document.getElementById("sName").value.trim();
+  var email = document.getElementById("sEmail").value.trim();
+  var phone = document.getElementById("sPhone").value.trim();
+  var pass  = document.getElementById("sPass").value;
+  var pass2 = document.getElementById("sPass2").value;
+  if (!name||!email||!phone||!pass) { showAlert("signupAlert","Sabhi fields bharo!","error"); return; }
+  if (!/^\d{10}$/.test(phone))      { showAlert("signupAlert","10 digit ka phone number dalo!","error"); return; }
+  if (pass.length < 6)              { showAlert("signupAlert","Password kam se kam 6 characters ka hona chahiye!","error"); return; }
+  if (pass !== pass2)               { showAlert("signupAlert","Dono passwords match nahi karte!","error"); return; }
+  fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name,email:email,phone:phone,password:pass})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if (d.success) {
+      showAlert("signupAlert","✅ Account ban gaya! Ab login karo.","success");
+      setTimeout(function(){ switchTab("login"); document.getElementById("lEmail").value=email; },1500);
+    } else {
+      showAlert("signupAlert", d.error||"Signup fail hua", "error");
+    }
+  });
+}
+
+function enterApp() {
+  document.getElementById("authScreen").style.display = "none";
+  var initials = currentUser.name.split(" ").map(function(w){return w[0];}).join("").toUpperCase().slice(0,2);
+  document.getElementById("headerAvatar").textContent = initials;
+  document.getElementById("headerName").textContent   = currentUser.name.split(" ")[0];
+  document.getElementById("profileAvatar").textContent = initials;
+  document.getElementById("profileName").textContent  = currentUser.name;
+  document.getElementById("profileEmail").textContent = currentUser.email;
+  document.getElementById("profilePhone").textContent = currentUser.phone||"Phone nahi diya";
+  document.getElementById("pName").value  = currentUser.name;
+  document.getElementById("pEmail").value = currentUser.email;
+  var today = new Date().toISOString().split("T")[0];
+  var maxDate = new Date(); maxDate.setMonth(maxDate.getMonth() + 2);
+  var maxStr = maxDate.toISOString().split("T")[0];
+  document.getElementById("sDate").value = today;
+  document.getElementById("sDate").min = today;
+  document.getElementById("sDate").max = maxStr;
+  document.getElementById("pDate").value = today;
+  document.getElementById("pDate").min = today;
+  document.getElementById("pDate").max = maxStr;
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById("authScreen").style.display = "flex";
+  document.getElementById("lEmail").value=""; document.getElementById("lPass").value="";
+  resetAll();
+  showPage("book");
+}
+
+document.getElementById("lPass").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin();});
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function showPage(p) {
+  document.getElementById("page-book").style.display    = p==="book"    ? "block":"none";
+  document.getElementById("page-history").style.display = p==="history" ? "block":"none";
+  document.getElementById("page-profile").style.display = p==="profile" ? "block":"none";
+  document.querySelectorAll("nav button").forEach(function(b,i){
+    b.classList.toggle("active",(i===0&&p==="book")||(i===1&&p==="history")||(i===2&&p==="profile"));
+  });
+  if (p==="history") loadHistory();
+}
+
+var selectedSeats = []; // multiple seats
+var currentBooking = null;
+var _indirectRoutes = [];
+var selectedIndirect = null;
+var _activeTimeFilter = "all"; // {tickets, total_amount, count}
+
+function goStep(n) {
+  document.querySelectorAll(".step").forEach(function(s,i){s.classList.toggle("active",i===n-1);});
+  ["si-1","si-2","si-3","si-4","si-5"].forEach(function(id,i){
+    var el=document.getElementById(id);
+    if(!el) return;
+    el.classList.remove("active","done");
+    if(i===n-1) el.classList.add("active"); else if(i<n-1) el.classList.add("done");
+  });
+  if(n===2 && (selectedRoute || selectedIndirect)) loadBoardingPoints();
+  if(n===3 && selectedRoute) loadSeats();
+}
+
+function loadBoardingPoints() {
+  var routeId  = selectedRoute ? selectedRoute.id : (selectedIndirect ? selectedIndirect.legs[0].id : null);
+  var fromCity = selectedRoute ? selectedRoute.from_city : (selectedIndirect ? selectedIndirect.legs[0].from_city : null);
+  var depTime  = selectedRoute ? selectedRoute.departure : (selectedIndirect ? selectedIndirect.legs[0].departure : "06:00");
+
+  if(!fromCity) return;
+
+  var loader    = document.getElementById("boardingPointLoader");
+  var listEl    = document.getElementById("boardingPointsList");
+  var displayEl = document.getElementById("selectedBPDisplay");
+  var hiddenEl  = document.getElementById("selectedBoardingPoint");
+
+  loader.style.display = "flex";
+  listEl.style.display = "none";
+  displayEl.style.display = "none";
+  hiddenEl.value = "";
+
+  var bpUrl = "/api/boarding-points/city/" + encodeURIComponent(fromCity);
+  console.log("Loading boarding points from:", bpUrl);
+  fetch(bpUrl)
+  .then(function(r){
+    if(!r.ok) throw new Error("HTTP " + r.status + " for " + bpUrl);
+    return r.json();
+  })
+  .then(function(points){
+    loader.style.display = "none";
+    listEl.style.display = "flex";
+    listEl.innerHTML = "";
+
+    if(!points || !points.length){
+      listEl.innerHTML = "<div style='font-size:.82rem;color:var(--muted);padding:8px'>Koi boarding point nahi mila</div>";
+      hiddenEl.value = fromCity + " Bus Stand";
+      return;
+    }
+
+    // Calculate pickup times from departure
+    var dh = parseInt(depTime.split(":")[0]);
+    var dm = parseInt(depTime.split(":")[1]);
+
+    points.forEach(function(bp, i){
+      var totalMin = dh*60 + dm - (points.length - i) * 10;
+      totalMin = ((totalMin % 1440) + 1440) % 1440;
+      var ph = Math.floor(totalMin / 60);
+      var pm = totalMin % 60;
+      var pickupTime = (ph<10?"0"+ph:ph) + ":" + (pm<10?"0"+pm:pm);
+
+      var card = document.createElement("div");
+      card.style.cssText = "flex:1;min-width:150px;max-width:210px;padding:14px 16px;border:2px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;transition:.2s";
+      card.innerHTML =
+        "<div style='font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px'>Stop " + (i+1) + "</div>" +
+        "<div style='font-weight:800;font-size:.9rem;color:var(--text)'>" + bp.point_name + "</div>" +
+        "<div style='font-size:.78rem;color:var(--primary);margin-top:5px;font-weight:600'>🕐 Pickup: " + pickupTime + "</div>" +
+        "<div style='font-size:.72rem;color:var(--muted);margin-top:3px'>📍 " + bp.landmark + "</div>";
+
+      card.addEventListener("mouseenter", function(){
+        if(!card.classList.contains("bp-selected")) card.style.borderColor = "var(--primary)";
+      });
+      card.addEventListener("mouseleave", function(){
+        if(!card.classList.contains("bp-selected")) card.style.borderColor = "var(--border)";
+      });
+      card.addEventListener("click", (function(bpName, bpLandmark, bpTime){
+        return function(){
+          document.querySelectorAll("#boardingPointsList > div").forEach(function(c){
+            c.classList.remove("bp-selected");
+            c.style.border = "2px solid var(--border)";
+            c.style.background = "#fff";
+          });
+          card.classList.add("bp-selected");
+          card.style.border = "2px solid var(--primary)";
+          card.style.background = "#fff1f2";
+          card.style.boxShadow = "0 0 0 3px #e11d4818";
+          hiddenEl.value = bpName;
+          document.getElementById("selectedBPName").textContent = bpName;
+          document.getElementById("selectedBPTime").textContent = "🕐 Pickup: " + bpTime;
+          document.getElementById("selectedBPLandmark").textContent = "📍 " + bpLandmark;
+          displayEl.style.display = "block";
+        };
+      })(bp.point_name, bp.landmark, pickupTime));
+
+      listEl.appendChild(card);
+    });
+
+    // Auto-select first
+    listEl.firstChild.click();
+  })
+  .catch(function(err){
+    loader.style.display = "none";
+    listEl.style.display = "block";
+    listEl.innerHTML = "<div style='font-size:.82rem;color:var(--muted);padding:8px'>⚠️ Boarding points load nahi ho sake</div>";
+    hiddenEl.value = fromCity + " Bus Stand";
+    console.error("Boarding points error:", err);
+  });
+}
+
+
+function loadSeats() {
+  selectedSeats = [];
+  document.getElementById("selectedSeatsChips").innerHTML = "<span style='color:var(--muted);font-size:.78rem'>Seat click karo...</span>";
+  document.getElementById("seatCountBadge").textContent = "0 selected";
+  document.getElementById("totalAmountDisplay").textContent = "₹0";
+  document.getElementById("seatNextBtn").disabled = true;
+  document.getElementById("seatRouteInfo").innerHTML =
+    "<b>"+selectedRoute.from_city+" → "+selectedRoute.to_city+"</b> &nbsp;|&nbsp; "+
+    selectedRoute.bus_type+" &nbsp;|&nbsp; <b>₹"+selectedRoute.price+"</b>";
+
+  fetch("/api/seats/"+selectedRoute.id)
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var booked = data.booked_seats || [];
+    var total  = data.total_seats || 40;
+    var rows   = Math.ceil(total/4);
+    var grid   = document.getElementById("seatGrid");
+    var avail  = 0, bk = 0;
+    var html   = "";
+
+    html += "<div style='display:grid;grid-template-columns:32px 1fr 12px 1fr;gap:6px;margin-bottom:8px'>";
+    html += "<div></div>";
+    html += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:center'>";
+    html += "<div style='font-size:.72rem;color:var(--muted);font-weight:700'>A</div>";
+    html += "<div style='font-size:.72rem;color:var(--muted);font-weight:700'>B</div>";
+    html += "</div><div></div>";
+    html += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:center'>";
+    html += "<div style='font-size:.72rem;color:var(--muted);font-weight:700'>C</div>";
+    html += "<div style='font-size:.72rem;color:var(--muted);font-weight:700'>D</div>";
+    html += "</div></div>";
+
+    for(var r=1; r<=rows; r++){
+      html += "<div style='display:grid;grid-template-columns:32px 1fr 12px 1fr;gap:6px;align-items:center;margin-bottom:6px'>";
+      html += "<div style='font-size:.72rem;color:var(--muted);font-weight:700;text-align:center'>"+r+"</div>";
+      html += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:6px'>";
+      ["A","B"].forEach(function(col){
+        var sid = r+col;
+        var isB = booked.indexOf(sid) !== -1;
+        if(isB) bk++; else avail++;
+        html += makeSeatBtn(sid, isB);
+      });
+      html += "</div><div></div>";
+      html += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:6px'>";
+      ["C","D"].forEach(function(col){
+        var sid = r+col;
+        var isB = booked.indexOf(sid) !== -1;
+        if(isB) bk++; else avail++;
+        html += makeSeatBtn(sid, isB);
+      });
+      html += "</div></div>";
+    }
+
+    grid.innerHTML = html;
+    document.getElementById("availCount").textContent = avail;
+    document.getElementById("bookedCount").textContent = bk;
+  });
+}
+function makeSeatBtn(seatId, isBooked) {
+  if(isBooked) {
+    return "<div style='height:34px;background:#ef4444;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:#fff;cursor:not-allowed'>"+seatId+"</div>";
+  }
+  return "<div id='seat-"+seatId+"' onclick='chooseSeat("+JSON.stringify(seatId)+")' style='height:34px;background:#22c55e;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:#fff;cursor:pointer;transition:.15s'>"+seatId+"</div>";
+}
+
+function chooseSeat(seatId) {
+  var idx = selectedSeats.indexOf(seatId);
+  var el = document.getElementById("seat-"+seatId);
+  if(idx !== -1) {
+    // Deselect
+    selectedSeats.splice(idx, 1);
+    if(el) el.style.background = "#22c55e";
+  } else {
+    // Select - max 20
+    if(selectedSeats.length >= 20) {
+      alert("Maximum 20 seats select kar sakte hain!");
+      return;
+    }
+    selectedSeats.push(seatId);
+    if(el) el.style.background = "var(--primary)";
+  }
+  updateSeatPanel();
+}
+
+function updateSeatPanel() {
+  var count = selectedSeats.length;
+  document.getElementById("seatCountBadge").textContent = count + " selected";
+  document.getElementById("seatNextBtn").disabled = count === 0;
+  var chips = document.getElementById("selectedSeatsChips");
+  if(count === 0) {
+    chips.innerHTML = "<span style='color:var(--muted);font-size:.78rem;align-self:center'>Seat click karo...</span>";
+  } else {
+    // Build chips safely without inline onclick
+    chips.innerHTML = "";
+    selectedSeats.forEach(function(s){
+      var chip = document.createElement("span");
+      chip.textContent = s + " ✕";
+      chip.style.cssText = "background:var(--primary);color:#fff;padding:3px 9px;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer";
+      chip.title = "Click to deselect";
+      chip.addEventListener("click", function(){ chooseSeat(s); });
+      chips.appendChild(chip);
+    });
+  }
+  var price = selectedRoute ? selectedRoute.price : 0;
+  document.getElementById("totalAmountDisplay").textContent = "Rs." + (count * price);
+}
+
+
+function goToPayment() {
+  if(selectedSeats.length === 0){alert("Pehle kam se kam ek seat select karo!");return;}
+  confirmBooking();
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────────────────
+function getTimeSlot(dep) {
+  if(!dep) return "all";
+  var parts = dep.split(":");
+  var h = parseInt(parts[0]);
+  if(h >= 5  && h < 12) return "morning";
+  if(h >= 12 && h < 17) return "afternoon";
+  if(h >= 17 && h < 21) return "evening";
+  return "night"; // 21-04
+}
+
+function filterByTime(slot) {
+  _activeTimeFilter = slot;
+  // Update button active states
+  ["all","morning","afternoon","evening","night"].forEach(function(s){
+    var btn = document.getElementById("t-"+s);
+    if(btn) btn.classList.toggle("active", s===slot);
+  });
+  // Re-render results with filter
+  renderSearchResults(_routes, _indirectRoutes);
+}
+
+function renderSearchResults(direct, indirect) {
+  var slot = _activeTimeFilter;
+  var filteredDirect = slot==="all" ? direct : direct.filter(function(r){
+    return getTimeSlot(r.departure) === slot;
+  });
+  var filteredIndirect = slot==="all" ? indirect : indirect.filter(function(r){
+    return getTimeSlot(r.legs[0].departure) === slot;
+  });
+
+  if(!filteredDirect.length && !filteredIndirect.length){
+    var slotNames = {all:"kisi bhi waqt",morning:"subah",afternoon:"dopahar",evening:"shaam",night:"raat"};
+    document.getElementById("resultsArea").innerHTML=
+      '<div class="card"><div class="empty">😔 '+slotNames[slot]+' ke liye koi bus nahi mili. Doosra time try karo.</div></div>';
+    return;
+  }
+
+  var html="";
+
+  // Timing summary badges
+  var timingCounts = {morning:0, afternoon:0, evening:0, night:0};
+  direct.forEach(function(r){ timingCounts[getTimeSlot(r.departure)]++; });
+  indirect.forEach(function(r){ timingCounts[getTimeSlot(r.legs[0].departure)]++; });
+
+  if(filteredDirect.length){
+    html+='<div class="card">';
+    html+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap">'+
+      '<span style="background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:700">✅ Direct Buses ('+filteredDirect.length+')</span>'+
+      (slot!=="all" ? '<span style="font-size:.75rem;color:var(--muted)">'+filteredDirect.length+' buses is waqt available hain</span>' : '')+
+    '</div>';
+    filteredDirect.forEach(function(r){
+      var timeSlot = getTimeSlot(r.departure);
+      var timeIcon = {morning:"🌅",afternoon:"☀️",evening:"🌆",night:"🌙"}[timeSlot]||"🕐";
+      html+='<div class="route-card" id="rc-'+r.id+'" onclick="selectRoute('+r.id+')">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'+
+          '<div>'+
+            '<div class="city">'+r.from_city+'</div>'+
+            '<div class="time">'+timeIcon+' '+r.departure+'</div>'+
+          '</div>'+
+          '<div style="text-align:center">'+
+            '<div style="font-size:1.4rem;color:var(--primary)">→</div>'+
+            '<div style="font-size:.72rem;color:var(--muted)">Direct</div>'+
+          '</div>'+
+          '<div style="text-align:right">'+
+            '<div class="city">'+r.to_city+'</div>'+
+            '<div class="time">🕐 '+r.arrival+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div style="display:flex;justify-content:space-between;align-items:center">'+
+          '<div>'+
+            '<span class="badge badge-blue">'+r.bus_type+'</span> '+
+            '<span class="badge badge-green">✓ '+r.seats+' seats</span> '+
+            '<span class="badge" style="background:#fef3c7;color:#92400e">'+timeIcon+' '+timeSlot.charAt(0).toUpperCase()+timeSlot.slice(1)+'</span>'+
+          '</div>'+
+          '<div class="price">₹'+r.price+'</div>'+
+        '</div>'+
+      '</div>';
+    });
+    html+='</div>';
+  }
+
+  if(filteredIndirect.length){
+    html+='<div class="card" style="margin-top:16px">';
+    html+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">'+
+      '<span style="background:#fef3c7;color:#92400e;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:700">🔄 Connecting Buses ('+filteredIndirect.length+')</span>'+
+      '<span style="font-size:.75rem;color:var(--muted)">Beech mein bus badalni padegi</span>'+
+    '</div>';
+    filteredIndirect.forEach(function(r,i){ html+=buildIndirectCard(r,i); });
+    html+='</div>';
+  }
+
+  document.getElementById("resultsArea").innerHTML=html;
+}
+
+function searchBuses() {
+  var frm=document.getElementById("sFrom").value, to=document.getElementById("sTo").value;
+  if(!frm||!to){alert("Kripya From aur To city select karo.");return;}
+  if(frm===to){alert("From aur To alag honi chahiye.");return;}
+  document.getElementById("resultsArea").innerHTML='<div class="card"><div class="empty">🔍 Direct aur connecting buses dhoondh raha hoon...</div></div>';
+  document.getElementById("selectBtn").style.display="none";
+  selectedRoute=null; selectedIndirect=null;
+
+  Promise.all([
+    fetch("/api/search?from="+encodeURIComponent(frm)+"&to="+encodeURIComponent(to)).then(function(r){return r.json();}),
+    fetch("/api/search/indirect?from="+encodeURIComponent(frm)+"&to="+encodeURIComponent(to)).then(function(r){return r.json();})
+  ]).then(function(res){
+    var direct=res[0], indirect=res[1];
+    _routes=direct; _indirectRoutes=indirect;
+    _activeTimeFilter = "all";
+    ["all","morning","afternoon","evening","night"].forEach(function(s){
+      var btn = document.getElementById("t-"+s);
+      if(btn) btn.classList.toggle("active", s==="all");
+    });
+    if(!direct.length && !indirect.length){
+      document.getElementById("resultsArea").innerHTML='<div class="card"><div class="empty">😔 Koi bus nahi mili — na direct, na connecting.</div></div>';
+      document.getElementById("timingFilter").style.display="none";
+      return;
+    }
+    var html="";
+    if(direct.length){
+      html+='<div class="card">';
+      html+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px"><span style="background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:700">✅ Direct Buses ('+direct.length+')</span></div>';
+      direct.forEach(function(r){
+        html+='<div class="route-card" id="rc-'+r.id+'" onclick="selectRoute('+r.id+')">'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'+
+            '<div><div class="city">'+r.from_city+'</div><div class="time">🕐 '+r.departure+'</div></div>'+
+            '<div style="text-align:center"><div style="font-size:1.4rem;color:var(--primary)">→</div><div style="font-size:.72rem;color:var(--muted)">Direct</div></div>'+
+            '<div style="text-align:right"><div class="city">'+r.to_city+'</div><div class="time">🕐 '+r.arrival+'</div></div>'+
+          '</div>'+
+          '<div style="display:flex;justify-content:space-between;align-items:center">'+
+            '<div><span class="badge badge-blue">'+r.bus_type+'</span> <span class="badge badge-green">✓ '+r.seats+' seats</span></div>'+
+            '<div class="price">₹'+r.price+'</div>'+
+          '</div></div>';
+      });
+      html+='</div>';
+    }
+    if(indirect.length){
+      html+='<div class="card" style="margin-top:16px">';
+      html+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">'+
+        '<span style="background:#fef3c7;color:#92400e;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:700">🔄 Connecting Buses ('+indirect.length+')</span>'+
+        '<span style="font-size:.75rem;color:var(--muted)">Beech mein bus badalni padegi</span>'+
+      '</div>';
+      indirect.forEach(function(r,i){ html+=buildIndirectCard(r,i); });
+      html+='</div>';
+    }
+    // Show timing filter
+    document.getElementById("timingFilter").style.display = "block";
+    document.getElementById("resultsArea").innerHTML=html;
+  })
+  .catch(function(){
+    document.getElementById("timingFilter").style.display = "none";
+    document.getElementById("resultsArea").innerHTML='<div class="card"><div class="alert alert-error">❌ Server se connect nahi ho saka.</div></div>';
+  });
+}
+
+function buildIndirectCard(r, i) {
+  var legsHtml="";
+  r.legs.forEach(function(leg, idx){
+    legsHtml+="<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px'>"+
+      "<div style='text-align:center;min-width:70px'>"+
+        "<div style='font-weight:800;font-size:.9rem'>"+leg.from_city+"</div>"+
+        "<div style='font-size:.7rem;color:var(--muted)'>🕐 "+leg.departure+"</div>"+
+      "</div>"+
+      "<div style='flex:1;border-top:2px dashed #fcd34d;min-width:30px;position:relative'>"+
+        "<div style='position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#fffbeb;padding:0 4px;font-size:.62rem;color:#92400e;white-space:nowrap'>"+leg.bus_type+"</div>"+
+      "</div>"+
+      "<div style='text-align:center;min-width:70px'>"+
+        "<div style='font-weight:800;font-size:.9rem'>"+leg.to_city+"</div>"+
+        "<div style='font-size:.7rem;color:var(--muted)'>🕐 "+leg.arrival+"</div>"+
+      "</div>"+
+    "</div>";
+    if(idx<r.legs.length-1){
+      legsHtml+="<div style='display:flex;align-items:center;gap:8px;margin:8px 0'>"+
+        "<div style='flex:1;border-top:1px solid #fde68a'></div>"+
+        "<div style='background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:12px;font-size:.7rem;font-weight:700'>🔄 "+leg.to_city+" mein bus badlo</div>"+
+        "<div style='flex:1;border-top:1px solid #fde68a'></div>"+
+      "</div>";
+    }
+  });
+  var stops = r.stops===1?"1 Stop":"2 Stops";
+  return "<div class='route-card' id='irc-"+i+"' onclick='selectIndirect("+i+")' style='background:#fffbeb;border-color:#fcd34d'>"+
+    "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px'>"+
+      "<div style='display:flex;align-items:center;gap:8px'>"+
+        "<span class='badge' style='background:#fef3c7;color:#92400e'>🔄 "+stops+"</span>"+
+        "<span style='font-size:.78rem;color:var(--muted)'>"+r.from_city+" → "+r.to_city+"</span>"+
+      "</div>"+
+      "<div class='price' style='color:#d97706'>₹"+r.total_price+"</div>"+
+    "</div>"+
+    "<div style='background:#fff;border-radius:10px;padding:14px;border:1px solid #fde68a'>"+legsHtml+"</div>"+
+    "<div style='display:flex;gap:6px;margin-top:10px;flex-wrap:wrap'>"+
+      r.legs.map(function(l){return "<span class='badge badge-blue'>"+l.bus_type+"</span>";}).join("")+
+      "<span class='badge' style='background:#fef3c7;color:#92400e'>Via: "+r.via.join(" & ")+"</span>"+
+    "</div>"+
+  "</div>";
+}
+
+
+function selectRoute(id) {
+  selectedRoute=null;
+  for(var i=0;i<_routes.length;i++){if(_routes[i].id===id){selectedRoute=_routes[i];break;}}
+  document.querySelectorAll(".route-card").forEach(function(c){c.classList.remove("selected");});
+  document.getElementById("rc-"+id).classList.add("selected");
+  document.getElementById("selectBtn").style.display="block";
+  document.getElementById("selectedRouteInfo").innerHTML="<b>"+selectedRoute.from_city+" → "+selectedRoute.to_city+"</b> &nbsp;|&nbsp; "+selectedRoute.departure+"–"+selectedRoute.arrival+" &nbsp;|&nbsp; "+selectedRoute.bus_type+" &nbsp;|&nbsp; <b>₹"+selectedRoute.price+"</b>";
+  document.getElementById("pDate").value=document.getElementById("sDate").value;
+}
+
+// ── BOOK ──────────────────────────────────────────────────────────────────────
+function selectIndirect(i) {
+  selectedIndirect = _indirectRoutes[i];
+  selectedRoute = null;
+  document.querySelectorAll(".route-card").forEach(function(c){c.classList.remove("selected");});
+  var card = document.getElementById("irc-"+i);
+  if(card){card.classList.add("selected"); card.style.borderColor="#f59e0b"; card.style.boxShadow="0 0 0 3px #f59e0b33";}
+  document.getElementById("selectBtn").style.display="block";
+
+  // Show indirect route summary in details section
+  document.getElementById("selectedRouteInfo").innerHTML=
+    "<b>"+selectedIndirect.from_city+" → "+selectedIndirect.to_city+"</b>"+
+    " &nbsp;|&nbsp; "+selectedIndirect.stops+" bus change"+
+    " &nbsp;|&nbsp; Via: "+selectedIndirect.via.join(" & ")+
+    " &nbsp;|&nbsp; <b>₹"+selectedIndirect.total_price+"</b><br>"+
+    "<span style='font-size:.8rem;color:#92400e'>🔄 "+selectedIndirect.route_summary+"</span>";
+  document.getElementById("pDate").value = document.getElementById("sDate").value;
+}
+
+function bookTicket() {
+  var name=document.getElementById("pName").value.trim(), email=document.getElementById("pEmail").value.trim();
+  var phone=document.getElementById("pPhone").value.trim(), date=document.getElementById("pDate").value;
+  if(!name||!email||!phone||!date){alert("Sabhi fields bharo.");return;}
+  if(!/\S+@\S+\.\S+/.test(email)){alert("Valid email dalo.");return;}
+  if(!/^\d{10}$/.test(phone)){alert("10 digit phone number dalo.");return;}
+  var bp = document.getElementById("selectedBoardingPoint").value || fromCity + " Bus Stand";
+  document.getElementById("selectedBoardingPoint").value = bp;
+  window._passengerDetails = {name:name, email:email, phone:phone, date:date, boarding_point:bp};
+  if(selectedIndirect) {
+    showIndirectBooking();
+  } else {
+    goStep(3);
+  }
+}
+
+function showIndirectBooking() {
+  selectedSeats = [];
+  window._indirectLegsSeats = [];
+  var d = window._passengerDetails;
+  var r = selectedIndirect;
+
+  var html = "<div class='card'><h2>💺 Har Leg ke Liye Seat Chuno</h2>";
+  html += "<div class='alert alert-info' style='margin-bottom:16px'>"+
+    "🔄 <b>"+r.route_summary+"</b> — "+r.legs.length+" buses | Total: <b>₹"+r.total_price+"</b></div>";
+
+  r.legs.forEach(function(leg, i){
+    html += "<div id='leg_section_"+i+"' style='border:1.5px solid #fde68a;border-radius:12px;padding:16px;margin-bottom:14px;background:#fffbeb'>"+
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'>"+
+        "<div style='font-weight:700'>Bus "+(i+1)+": <span style='color:#d97706'>"+leg.from_city+" → "+leg.to_city+"</span></div>"+
+        "<div><span class='badge badge-blue'>"+leg.bus_type+"</span> <span style='color:#059669;font-weight:700'>₹"+leg.price+"</span></div>"+
+      "</div>"+
+      "<div style='font-size:.82rem;color:var(--muted);margin-bottom:12px'>🕐 "+leg.departure+" → "+leg.arrival+"</div>"+
+      // Legend
+      "<div style='display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap'>"+
+        "<div style='display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--muted)'><div style='width:14px;height:14px;background:#22c55e;border-radius:3px'></div>Available</div>"+
+        "<div style='display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--muted)'><div style='width:14px;height:14px;background:#ef4444;border-radius:3px'></div>Booked</div>"+
+        "<div style='display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--muted)'><div style='width:14px;height:14px;background:var(--primary);border-radius:3px'></div>Selected</div>"+
+      "</div>"+
+      "<div id='leg_seat_grid_"+i+"' style='background:#fff;border-radius:8px;padding:10px;border:1px solid #fde68a'>Loading seats...</div>"+
+      "<div style='margin-top:8px;font-size:.82rem;color:var(--muted)'>Selected: <b id='leg_selected_"+i+"' style='color:var(--primary)'>None</b></div>"+
+    "</div>";
+  });
+
+  html += "<div class='btn-row' style='margin-top:16px'>"+
+    "<button class='btn btn-outline' onclick='goStep(2)'>← Back</button>"+
+    "<button class='btn btn-primary' style='width:auto;margin-top:0' id='indirectBookBtn' onclick='confirmIndirectBooking()' disabled>Book All Legs & Pay →</button>"+
+  "</div></div>";
+
+  document.getElementById("s3").innerHTML = html;
+  goStep(3);
+
+  // Initialize seats array and load seat maps
+  window._legSelectedSeats = new Array(r.legs.length).fill(null);
+
+  r.legs.forEach(function(leg, i){
+    fetch("/api/seats/"+leg.id)
+    .then(function(res){return res.json();})
+    .then(function(data){
+      renderLegSeatGrid(leg.id, i, data.booked_seats||[], data.total_seats||40);
+    })
+    .catch(function(){
+      document.getElementById("leg_seat_grid_"+i).innerHTML =
+        "<div style='color:var(--muted);font-size:.82rem'>Seats load nahi ho sake. Manual enter karo: <input type='text' id='leg_fallback_"+i+"' placeholder='3A' maxlength='3' style='padding:6px 10px;border:1.5px solid #fde68a;border-radius:6px;width:80px;margin-left:8px'></div>";
+    });
+  });
+}
+
+function renderLegSeatGrid(routeId, legIdx, booked, total) {
+  var rows = Math.ceil(total/4);
+  var grid = document.getElementById("leg_seat_grid_"+legIdx);
+  var html = "<div style='display:grid;grid-template-columns:28px 1fr 10px 1fr;gap:5px;margin-bottom:6px'>"+
+    "<div></div>"+
+    "<div style='display:grid;grid-template-columns:1fr 1fr;gap:5px;text-align:center'>"+
+      "<div style='font-size:.65rem;color:var(--muted);font-weight:700'>A</div>"+
+      "<div style='font-size:.65rem;color:var(--muted);font-weight:700'>B</div>"+
+    "</div><div></div>"+
+    "<div style='display:grid;grid-template-columns:1fr 1fr;gap:5px;text-align:center'>"+
+      "<div style='font-size:.65rem;color:var(--muted);font-weight:700'>C</div>"+
+      "<div style='font-size:.65rem;color:var(--muted);font-weight:700'>D</div>"+
+    "</div></div>";
+
+  for(var r=1; r<=rows; r++){
+    html += "<div style='display:grid;grid-template-columns:28px 1fr 10px 1fr;gap:5px;align-items:center;margin-bottom:4px'>";
+    html += "<div style='font-size:.65rem;color:var(--muted);text-align:center;font-weight:700'>"+r+"</div>";
+    html += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:5px'>";
+    ["A","B"].forEach(function(col){
+      var sid = r+col;
+      var isB = booked.indexOf(sid)!==-1;
+      html += makeLegSeatBtn(sid, isB, legIdx);
+    });
+    html += "</div><div></div><div style='display:grid;grid-template-columns:1fr 1fr;gap:5px'>";
+    ["C","D"].forEach(function(col){
+      var sid = r+col;
+      var isB = booked.indexOf(sid)!==-1;
+      html += makeLegSeatBtn(sid, isB, legIdx);
+    });
+    html += "</div></div>";
+  }
+  grid.innerHTML = html;
+}
+
+function makeLegSeatBtn(seatId, isBooked, legIdx) {
+  if(isBooked) {
+    return "<div style='height:28px;background:#ef4444;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#fff'>"+seatId+"</div>";
+  }
+  return "<div id='lseat_"+legIdx+"_"+seatId+"' data-seat='"+seatId+"' data-leg='"+legIdx+"' class='leg-seat-btn' style='height:28px;background:#22c55e;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#fff;cursor:pointer'>"+seatId+"</div>";
+}
+
+// Event delegation for leg seats
+document.addEventListener("click", function(e){
+  var btn = e.target.closest(".leg-seat-btn");
+  if(!btn) return;
+  var seatId = btn.getAttribute("data-seat");
+  var legIdx = parseInt(btn.getAttribute("data-leg"));
+  chooseLegSeat(legIdx, seatId);
+});
+
+function chooseLegSeat(legIdx, seatId) {
+  var prev = window._legSelectedSeats[legIdx];
+  // Deselect previous
+  if(prev) {
+    var prevEl = document.getElementById("lseat_"+legIdx+"_"+prev);
+    if(prevEl) prevEl.style.background = "#22c55e";
+  }
+  // Select new
+  window._legSelectedSeats[legIdx] = seatId;
+  var el = document.getElementById("lseat_"+legIdx+"_"+seatId);
+  if(el) el.style.background = "var(--primary)";
+  // Update selected display
+  var disp = document.getElementById("leg_selected_"+legIdx);
+  if(disp) disp.textContent = seatId;
+  // Enable book button if all legs have seat
+  var allSelected = window._legSelectedSeats.every(function(s){return s !== null;});
+  var bookBtn = document.getElementById("indirectBookBtn");
+  if(bookBtn) bookBtn.disabled = !allSelected;
+}
+
+
+function confirmIndirectBooking() {
+  var d = window._passengerDetails;
+  var r = selectedIndirect;
+
+  // Use seat map selections
+  var legSeats = window._legSelectedSeats || [];
+
+  // Validate all legs have seats
+  for(var i=0; i<r.legs.length; i++){
+    var seat = legSeats[i];
+    // Fallback: check manual input if seat map failed
+    if(!seat){
+      var fallback = document.getElementById("leg_fallback_"+i);
+      if(fallback && fallback.value.trim()){
+        seat = fallback.value.trim().toUpperCase();
+        legSeats[i] = seat;
+      }
+    }
+    if(!seat){
+      alert("Bus "+(i+1)+" ("+r.legs[i].from_city+" → "+r.legs[i].to_city+") ke liye seat select karo!");
+      return;
+    }
+  }
+
+  var bookBtn = document.getElementById("indirectBookBtn");
+  if(bookBtn){ bookBtn.disabled=true; bookBtn.textContent="Booking..."; }
+
+  // Book all legs
+  var allPromises = r.legs.map(function(leg, i){
+    return fetch("/api/book",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({route_id:leg.id,passenger:d.name,email:d.email,phone:d.phone,journey_date:d.date,seats:[legSeats[i]]})
+    }).then(function(res){return res.json();});
+  });
+
+  Promise.all(allPromises).then(function(results){
+    var hasError = results.find(function(res){return res.error;});
+    if(hasError){
+      alert("Booking Error: "+hasError.error);
+      if(bookBtn){bookBtn.disabled=false;bookBtn.textContent="Book All Legs & Pay →";}
+      return;
+    }
+    var allTicketIds=[], totalAmount=0, summaryParts=[];
+    results.forEach(function(res, i){
+      if(res.tickets){
+        res.tickets.forEach(function(t){allTicketIds.push(t.ticket_id);});
+        totalAmount += res.total_amount;
+      }
+      summaryParts.push(r.legs[i].from_city+"→"+r.legs[i].to_city+": Seat "+legSeats[i]);
+    });
+    currentBooking = {
+      tickets: allTicketIds.map(function(id){return {ticket_id:id};}),
+      total_amount: totalAmount,
+      count: allTicketIds.length,
+      is_indirect: true,
+      route_summary: r.route_summary,
+      legs_summary: summaryParts
+    };
+    document.getElementById("payTicketSummary").innerHTML=
+      "🔄 <b>"+r.route_summary+"</b><br>"+
+      summaryParts.join(" &nbsp;|&nbsp; ")+"<br>"+
+      "Total: <b>₹"+totalAmount+"</b>";
+    goStep(4);
+  }).catch(function(err){
+    alert("Error: "+err);
+    if(bookBtn){bookBtn.disabled=false;bookBtn.textContent="Book All Legs & Pay →";}
+  });
+}
+
+
+function confirmBooking() {
+  if(selectedSeats.length === 0){alert("Pehle seat select karo!");return;}
+  var d = window._passengerDetails;
+  fetch("/api/book",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({route_id:selectedRoute.id,passenger:d.name,email:d.email,phone:d.phone,journey_date:d.date,seats:selectedSeats,boarding_point:d.boarding_point})})
+  .then(function(r){return r.json();})
+  .then(function(res){
+    if(res.error){alert("Error: "+res.error);return;}
+    currentBooking = res; // {tickets:[{ticket_id,seat,amount}], total_amount, count}
+    var seatsStr = res.tickets.map(function(t){return t.seat;}).join(", ");
+    document.getElementById("payTicketSummary").innerHTML=
+      "<b>"+res.count+" seat(s)</b>: "+seatsStr+
+      " &nbsp;|&nbsp; Total: <b>₹"+res.total_amount+"</b>";
+    goStep(4);
+  });
+}
+
+// ── PAYMENT ───────────────────────────────────────────────────────────────────
+function selectPay(m) {
+  payMethod=m;
+  ["card","upi","net"].forEach(function(x){
+    document.getElementById("pm-"+x).classList.toggle("active",x===m);
+    document.getElementById("pay"+x.charAt(0).toUpperCase()+x.slice(1)+"Form").style.display=x===m?"block":"none";
+  });
+}
+function fmtCard(el){el.value=el.value.replace(/\D/g,"").replace(/(.{4})/g,"$1 ").trim().slice(0,19);}
+function fmtExp(el){var v=el.value.replace(/\D/g,"");if(v.length>2)v=v.slice(0,2)+"/"+v.slice(2);el.value=v.slice(0,5);}
+
+function processPayment() {
+  if(!currentBooking || !currentBooking.tickets || currentBooking.tickets.length === 0) {
+    alert("Koi booking nahi mili. Wapas jao aur seat select karo.");
+    return;
+  }
+  var body = {
+    ticket_ids: currentBooking.tickets.map(function(t){return t.ticket_id;}),
+    method: payMethod
+  };
+  if(payMethod==="card"){
+    var cn=document.getElementById("cardNum").value.replace(/\s/g,"");
+    if(cn.length<16||!document.getElementById("cardExp").value||document.getElementById("cardCvv").value.length<3||!document.getElementById("cardName").value.trim()){alert("Card details puri bharo.");return;}
+    body.card_number=cn; body.expiry=document.getElementById("cardExp").value;
+  } else if(payMethod==="upi"){
+    if(!document.getElementById("upiId").value.trim()){alert("UPI ID dalo.");return;}
+    body.upi_id=document.getElementById("upiId").value.trim();
+  } else {
+    if(!document.getElementById("bankSel").value){alert("Bank select karo.");return;}
+    body.bank=document.getElementById("bankSel").value;
+  }
+  var btn=document.getElementById("payBtn");
+  btn.innerHTML='<span class="spinner"></span> Processing...'; btn.disabled=true;
+  setTimeout(function(){
+    fetch("/api/pay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      btn.innerHTML="🔒 Pay Now"; btn.disabled=false;
+      if(d.status==="success") showMultiConfirmation(d);
+      else alert("Payment fail hui.");
+    });
+  },1800);
+}
+
+function showConfirmation(pay) { showMultiConfirmation(pay); }
+
+function showMultiConfirmation(pay) {
+  document.getElementById("confirmMsg").textContent = pay.message || "Booking confirmed!";
+  var confirmed = pay.confirmed || (pay.ticket_id ? [{ticket_id:pay.ticket_id, amount:0}] : []);
+  var firstId = confirmed.length > 0 ? confirmed[0].ticket_id : null;
+  if(!firstId) { goStep(5); return; }
+
+  fetch("/api/ticket/"+firstId).then(function(r){return r.json();}).then(function(t){
+    var ticketsHtml = confirmed.map(function(c, i){
+      var seat = (currentBooking && currentBooking.tickets && currentBooking.tickets[i]) ? currentBooking.tickets[i].seat : t.seat_no;
+      return "<div id='trow_"+c.ticket_id+"' style='background:#f8f0f2;border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center'>" +
+        "<div><div style='font-weight:700;color:var(--primary);font-size:.85rem'>"+c.ticket_id+"</div>" +
+        "<div style='font-size:.8rem;color:var(--muted)'>Seat: <b style='color:var(--text)'>"+seat+"</b></div></div>" +
+        "<div style='text-align:right'><div style='font-weight:700;color:#059669'>₹"+c.amount+"</div>" +
+        "<button data-tid='"+c.ticket_id+"' data-amt='"+c.amount+"' class='cancel-ticket-btn' style='font-size:.7rem;background:#fee2e2;color:#991b1b;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;margin-top:4px'>❌ Cancel</button></div>" +
+        "</div>";
+    }).join("");
+
+    var isIndirect = currentBooking && currentBooking.is_indirect;
+    var routeHeader = isIndirect ?
+      "<div style='background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;padding:12px 16px;margin-bottom:14px'>"+
+        "<div style='font-size:.72rem;color:#92400e;font-weight:700;text-transform:uppercase;margin-bottom:4px'>🔄 Connecting Route</div>"+
+        "<div style='font-weight:800;color:#d97706'>"+currentBooking.route_summary+"</div>"+
+        (currentBooking.legs_summary ? "<div style='font-size:.78rem;color:#92400e;margin-top:4px'>"+currentBooking.legs_summary.join(" • ")+"</div>" : "")+
+      "</div>"
+      :
+      "<div class='ticket-row'><div><div class='ticket-label'>From</div><div class='ticket-val'>"+t.from_city+"</div></div>"+
+      "<div style='font-size:1.4rem'>→</div>"+
+      "<div style='text-align:right'><div class='ticket-label'>To</div><div class='ticket-val'>"+t.to_city+"</div></div></div>"+
+      "<div class='ticket-row'><div><div class='ticket-label'>Date</div><div class='ticket-val'>"+t.journey_date+"</div></div>"+
+      "<div><div class='ticket-label'>Departs</div><div class='ticket-val'>"+t.departure+"</div></div>"+
+      "<div><div class='ticket-label'>Arrives</div><div class='ticket-val'>"+t.arrival+"</div></div></div>"+
+      "<div class='ticket-row'><div><div class='ticket-label'>Passenger</div><div class='ticket-val'>"+t.passenger+"</div></div>"+
+      "<div><div class='ticket-label'>Bus Type</div><div class='ticket-val'>"+t.bus_type+"</div></div></div>";
+
+    document.getElementById("ticketBox").innerHTML =
+      "<div style='text-align:center;margin-bottom:14px'><span class='badge badge-green'>✓ "+confirmed.length+" TICKET(S) CONFIRMED</span></div>" +
+      routeHeader +
+      "<hr class='divider'>" +
+      "<div style='font-weight:700;font-size:.82rem;color:var(--muted);margin-bottom:8px'>🎫 YOUR TICKETS:</div>" +
+      ticketsHtml +
+      "<hr class='divider'>" +
+      "<div class='ticket-row'><div><div class='ticket-label'>Total Tickets</div><div class='ticket-val' style='color:var(--primary);font-size:1.1rem'>"+confirmed.length+"</div></div>" +
+      "<div><div class='ticket-label'>Total Paid</div><div class='ticket-val' style='color:#059669;font-size:1.1rem'>₹"+(pay.total_amount||confirmed.reduce(function(s,c){return s+c.amount;},0))+"</div></div></div>";
+
+    // Attach cancel buttons
+    document.querySelectorAll(".cancel-ticket-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        cancelUserTicket(btn.getAttribute("data-tid"), parseFloat(btn.getAttribute("data-amt")), btn);
+      });
+    });
+
+    buildPrintTicket(t, pay);
+    goStep(5);
+  });
+}
+
+function cancelUserTicket(ticketId, amount, btn) {
+  if(!confirm("Ticket "+ticketId+" cancel karna chahte ho?\nRefund: ₹"+amount+" (5-7 business days mein aayega)")) return;
+  btn.disabled = true; btn.textContent = "Cancelling...";
+  fetch("/api/cancel/"+ticketId, {method:"POST"})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(d.success){
+      btn.textContent = "Cancelled";
+      btn.style.cssText = "font-size:.7rem;background:#d1fae5;color:#065f46;border:none;padding:3px 8px;border-radius:4px;margin-top:4px";
+      var row = document.getElementById("trow_"+ticketId);
+      if(row){ row.style.opacity="0.55"; }
+      // Show refund message
+      var msg = document.createElement("div");
+      msg.style.cssText = "background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:8px;font-size:.85rem;margin-bottom:8px;border:1px solid #a7f3d0";
+      msg.innerHTML = "✅ <b>Refund Confirmed!</b> ₹"+d.refund_amount+" aapke account mein 5-7 business days mein aayega.";
+      var tb = document.getElementById("ticketBox");
+      tb.insertBefore(msg, tb.firstChild);
+    } else {
+      alert(d.error || "Cancel nahi hua. Dobara try karo.");
+      btn.disabled = false; btn.textContent = "❌ Cancel";
+    }
+  });
+}
+
+
+function buildPrintTicket(t, pay) {
+  var now = new Date();
+  var booked = now.toLocaleDateString('en-IN') + ' ' + now.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+  document.getElementById("printArea").innerHTML =
+    "<div class='print-ticket'>" +
+      "<div class='print-header'>" +
+        "<div><div style='font-size:1.6rem'>🚌</div><h1>BusGo</h1><div style='font-size:.75rem;opacity:.8'>India ka sabse aasaan bus booking</div></div>" +
+        "<div class='pnr-box'><div class='pnr-label'>PNR Number</div><div class='pnr-val'>"+t.id+"</div><div style='margin-top:6px'><span class='print-status-badge'>✓ CONFIRMED</span></div></div>" +
+      "</div>" +
+      "<div class='print-body'>" +
+        "<div class='print-route'>" +
+          "<div><div class='print-city'>"+t.from_city+"</div><div class='print-time'>🕐 Departs: "+t.departure+"</div></div>" +
+          "<div class='print-arrow'>→</div>" +
+          "<div style='text-align:right'><div class='print-city'>"+t.to_city+"</div><div class='print-time'>🕐 Arrives: "+t.arrival+"</div></div>" +
+        "</div>" +
+        "<div class='print-details'>" +
+          "<div class='print-detail-box'><div class='print-detail-label'>Passenger</div><div class='print-detail-val'>"+t.passenger+"</div></div>" +
+          "<div class='print-detail-box'><div class='print-detail-label'>Journey Date</div><div class='print-detail-val'>"+t.journey_date+"</div></div>" +
+          "<div class='print-detail-box print-seat-highlight'><div class='print-detail-label'>Seat No.</div><div class='print-seat-val'>"+t.seat_no+"</div></div>" +
+        "</div>" +
+        "<div class='print-details' style='border-top:1.5px solid #fecdd3'>" +
+          "<div class='print-detail-box'><div class='print-detail-label'>Bus Type</div><div class='print-detail-val'>"+t.bus_type+"</div></div>" +
+          "<div class='print-detail-box'><div class='print-detail-label'>Email</div><div class='print-detail-val' style='font-size:.82rem'>"+t.email+"</div></div>" +
+          "<div class='print-detail-box'><div class='print-detail-label'>Phone</div><div class='print-detail-val'>"+t.phone+"</div></div>" +
+        "</div>" +
+        "<hr class='print-divider'>" +
+        "<div class='print-details'>" +
+          "<div class='print-detail-box'><div class='print-detail-label'>Amount Paid</div><div class='print-detail-val' style='color:#059669;font-size:1.1rem'>Rs."+t.amount+"</div></div>" +
+          "<div class='print-detail-box'><div class='print-detail-label'>Payment ID</div><div class='print-detail-val' style='font-size:.75rem'>"+t.payment_id+"</div></div>" +
+          "<div class='print-detail-box'><div class='print-detail-label'>Booked On</div><div class='print-detail-val' style='font-size:.8rem'>"+booked+"</div></div>" +
+        "</div>" +
+        "<div class='print-footer'>" +
+          "<div class='print-barcode'>"+t.id+" | "+t.from_city.toUpperCase()+" → "+t.to_city.toUpperCase()+" | "+t.journey_date+"</div>" +
+          "<div style='margin-top:6px'>Yeh ticket valid hai journey ke din. Kripya ID proof saath rakhen.</div>" +
+          "<div style='margin-top:4px;font-weight:700;color:#9f1239'>BusGo — India ka sabse aasaan bus booking platform</div>" +
+        "</div>" +
+      "</div>" +
+    "</div>";
+}
+
+function downloadTicketPDF() {
+  document.getElementById("printArea").style.display = "block";
+  window.print();
+  setTimeout(function(){ document.getElementById("printArea").style.display = "none"; }, 1500);
+}
+
+
+
+// ── RESET & HISTORY ──────────────────────────────────────────────────────────
+function resetAll() {
+  selectedRoute=null; currentTicket=null; currentBooking=null;
+  _routes=[]; selectedSeats=[]; selectedIndirect=null;
+  var bp=document.getElementById('selectedBoardingPoint'); if(bp) bp.value='';
+  var bpd=document.getElementById('selectedBPDisplay'); if(bpd) bpd.style.display='none';
+  _activeTimeFilter="all";
+  // Reset seat step to original
+  var s3 = document.getElementById("s3");
+  if(s3) s3.innerHTML = document.getElementById("s3_template") ?
+    document.getElementById("s3_template").innerHTML : s3.innerHTML;
+  // Clear inputs
+  ["cardNum","cardExp","cardCvv","cardName","upiId"].forEach(function(id){
+    var el=document.getElementById(id); if(el) el.value="";
+  });
+  var ph = document.getElementById("pPhone"); if(ph) ph.value="";
+  // Hide timing filter
+  var tf=document.getElementById("timingFilter"); if(tf) tf.style.display="none";
+  // Clear results
+  var ra=document.getElementById("resultsArea"); if(ra) ra.innerHTML="";
+  var sb=document.getElementById("selectBtn"); if(sb) sb.style.display="none";
+  // Reset chips
+  var chips=document.getElementById("selectedSeatsChips");
+  if(chips) chips.innerHTML="<span style='color:var(--muted);font-size:.78rem;align-self:center'>Seat click karo...</span>";
+  var badge=document.getElementById("seatCountBadge"); if(badge) badge.textContent="0 selected";
+  var amt=document.getElementById("totalAmountDisplay"); if(amt) amt.textContent="₹0";
+  var btn=document.getElementById("seatNextBtn"); if(btn) btn.disabled=true;
+  // Reset payment
+  selectPay("card");
+  goStep(1);
+}
+
+function loadHistory() {
+  fetch("/api/tickets").then(function(r){return r.json();}).then(function(tickets){
+    var el=document.getElementById("historyList");
+    if(!tickets.length){
+      el.innerHTML='<div class="empty">Koi ticket nahi hai abhi. Pehli booking karo! 🚌</div>';
+      return;
+    }
+    var html="";
+    tickets.forEach(function(t){
+      var cancelBtn = t.status==="confirmed"
+        ? "<button data-tid='"+t.id+"' data-amt='"+t.amount+"' class='hist-cancel-btn' style='display:block;margin-top:6px;font-size:.72rem;background:#fee2e2;color:#991b1b;border:none;padding:3px 10px;border-radius:4px;cursor:pointer'>❌ Cancel & Refund</button>"
+        : (t.status==="cancelled" ? "<div style='font-size:.72rem;color:#059669;margin-top:4px'>↩️ Refund processed</div>" : "");
+      var badgeCls = t.status==="confirmed"?"badge-green":t.status==="cancelled"?"badge-yellow":"badge-yellow";
+      html+="<div class='history-row' id='hrow_"+t.id+"'>"+
+        "<div><div style='font-weight:700'>"+t.from_city+" → "+t.to_city+"</div>"+
+        "<div style='font-size:.82rem;color:var(--muted)'>"+t.journey_date+" | "+t.passenger+" | Seat <b>"+t.seat_no+"</b></div>"+
+        "<div style='font-size:.78rem;color:var(--muted);margin-top:2px'>PNR: <b>"+t.id+"</b></div>"+
+        cancelBtn+"</div>"+
+        "<div style='text-align:right'><div style='font-weight:800;color:var(--primary)'>₹"+t.amount+"</div>"+
+        "<span class='badge "+badgeCls+"'>"+t.status.toUpperCase()+"</span></div>"+
+        "</div>";
+    });
+    el.innerHTML=html;
+    document.querySelectorAll(".hist-cancel-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        cancelUserTicket(btn.getAttribute("data-tid"), parseFloat(btn.getAttribute("data-amt")), btn);
+        setTimeout(loadHistory, 2500);
+      });
+    });
+  })
+  .catch(function(){
+    document.getElementById("historyList").innerHTML='<div class="empty">Tickets load nahi ho sake. Server check karo.</div>';
+  });
+}
+
+// ── PROFILE PASSWORD ──────────────────────────────────────────────────────────
+function changePassword() {
+  var old_pw=document.getElementById("pwOld").value;
+  var new_pw=document.getElementById("pwNew").value;
+  var conf=document.getElementById("pwConf").value;
+  var alertEl=document.getElementById("pwAlert");
+  if(!old_pw||!new_pw){alertEl.textContent="Sabhi fields bharo!";alertEl.className="alert alert-error";alertEl.style.display="block";return;}
+  if(new_pw!==conf){alertEl.textContent="Passwords match nahi karte!";alertEl.className="alert alert-error";alertEl.style.display="block";return;}
+  if(new_pw.length<6){alertEl.textContent="Password 6+ characters ka hona chahiye!";alertEl.className="alert alert-error";alertEl.style.display="block";return;}
+  fetch("/api/user/change-password",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({email:currentUser.email,old_password:old_pw,new_password:new_pw})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    alertEl.style.display="block";
+    if(d.success){
+      alertEl.textContent="✅ Password change ho gaya!";alertEl.className="alert alert-success";
+      ["pwOld","pwNew","pwConf"].forEach(function(id){document.getElementById(id).value="";});
+    } else {
+      alertEl.textContent=d.error||"Error aaya";alertEl.className="alert alert-error";
+    }
+  });
+}
+
+</script>
+
+<!-- Hidden Print Area -->
+<div id="printArea"></div>
+</body>
+</html>
